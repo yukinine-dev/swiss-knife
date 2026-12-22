@@ -1,0 +1,533 @@
+{
+  "sourceLanguage": "ru",
+  "strings": {
+    "launchTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Безопасный запуск"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safe startup"
+          }
+        }
+      }
+    },
+    "recoveryTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановление приложения"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App recovery"
+          }
+        }
+      }
+    },
+    "isolated": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Основной интерфейс и необязательные подсистемы ещё не запущены."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The main interface and optional subsystems have not started yet."
+          }
+        }
+      }
+    },
+    "interrupted": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предыдущая сессия осталась незавершённой или был запрошен режим восстановления. Это не доказывает сбой: приложение могло быть закрыто пользователем или системой."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The previous session was unfinished, or recovery was requested. This does not prove a crash: the user or system may have closed the app."
+          }
+        }
+      }
+    },
+    "limits": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот экран помогает при проблемах запуска Swiss Knife. Он не отменяет системные изменения и не защищает от boot-loop iOS."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This screen helps with Swiss Knife startup problems. It does not undo system changes or protect against an iOS boot loop."
+          }
+        }
+      }
+    },
+    "relaunch": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Основные подсистемы уже запущены. Закройте Swiss Knife и откройте его снова для входа в экран восстановления до их запуска. Уже начатые операции не отменены."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The normal subsystems are already running. Close and reopen Swiss Knife to reach recovery before they start. Operations already in progress have not been cancelled."
+          }
+        }
+      }
+    },
+    "storageError": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ошибка журнала запуска"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startup journal error"
+          }
+        }
+      }
+    },
+    "storageBlocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обычный интерфейс заблокирован, пока журнал недоступен. Исходные данные не удаляются автоматически."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The normal interface is blocked while the journal is unavailable. Original data is not automatically deleted."
+          }
+        }
+      }
+    },
+    "export": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспортировать диагностику запуска"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export startup diagnostics"
+          }
+        }
+      }
+    },
+    "open": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть Swiss Knife"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Swiss Knife"
+          }
+        }
+      }
+    },
+    "resetJournal": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить старый журнал и создать новый"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive the old journal and create a new one"
+          }
+        }
+      }
+    },
+    "resetMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Будет сохранена копия старого журнала запуска. Настройки, резервные копии и системные файлы не меняются. Это не откат твиков."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A copy of the old startup journal will be preserved. Preferences, backups, and system files are unchanged. This does not roll back tweaks."
+          }
+        }
+      }
+    },
+    "journalReset": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Старый журнал сохранён. Новый журнал создан. Системные изменения не отменены."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The old journal was archived and a new one created. System changes were not undone."
+          }
+        }
+      }
+    },
+    "deviceRecovery": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если iPhone не запускается"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the iPhone will not start"
+          }
+        }
+      }
+    },
+    "deviceInstructions": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Следуйте инструкции Apple для вашей модели: принудительная перезагрузка, затем при необходимости режим восстановления с компьютером. Update пытается сохранить данные; Restore стирает устройство. Текущая версия iOS может не сохраниться. DFU не предоставляет обычного доступа к файлам."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow Apple’s instructions for your model: force restart, then recovery mode with a computer if needed. Update attempts to preserve data; Restore erases the device. The current iOS version may not be retained. DFU does not provide normal file access."
+          }
+        }
+      }
+    },
+    "appleHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Инструкция Apple"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple recovery instructions"
+          }
+        }
+      }
+    },
+    "retryTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить обычный запуск?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry normal startup?"
+          }
+        }
+      }
+    },
+    "retryMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Причина предыдущей проблемы не устранена автоматически. Обычный запуск снова включает основные подсистемы и может повторить сбой."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The previous problem has not been automatically repaired. Normal startup enables the usual subsystems again and may reproduce the failure."
+          }
+        }
+      }
+    },
+    "cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отмена"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "notice": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сообщение"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notice"
+          }
+        }
+      }
+    },
+    "ok": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Понятно"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "recoveryNextLaunch": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть восстановление при следующем запуске"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request recovery on next launch"
+          }
+        }
+      }
+    },
+    "unsupportedURL": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ссылка не поддерживается. Для восстановления используйте swissknife://recovery без параметров."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsupported link. For recovery use swissknife://recovery without parameters."
+          }
+        }
+      }
+    },
+    "reopenImport": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт отключён на экране восстановления. Если нужен импорт, откройте обычный интерфейс и затем откройте файл повторно."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import is disabled on the recovery screen. To import, open the normal interface and then open the file again."
+          }
+        }
+      }
+    },
+    "importInProgress": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт файла…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importing package…"
+          }
+        }
+      }
+    },
+    "importSavedOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копия пакета сохранена, но не открыта из-за ошибки журнала запуска."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The package copy was saved but not opened because the startup journal is unavailable."
+          }
+        }
+      }
+    },
+    "importFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт не выполнен. Ранее сохранённые пакеты не перезаписаны."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import failed. Previously saved packages were not overwritten."
+          }
+        }
+      }
+    },
+    "importTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импортировать пакет?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import package?"
+          }
+        }
+      }
+    },
+    "importMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Будет сохранена отдельная копия файла. Пакет не распаковывается и не применяется автоматически; импорт не подтверждает безопасность его содержимого."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A separate file copy will be saved. The package is not unpacked or applied automatically; importing does not establish that its contents are safe."
+          }
+        }
+      }
+    },
+    "importAction": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить копию"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save a copy"
+          }
+        }
+      }
+    },
+    "importSaved": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пакет сохранён в Documents Swiss Knife. Для применения откройте нужный раздел и выберите файл вручную."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The package was saved in Swiss Knife Documents. To apply it, open the relevant feature and select the file manually."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

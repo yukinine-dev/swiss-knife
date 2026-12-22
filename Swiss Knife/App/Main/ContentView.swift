@@ -225,6 +225,7 @@ struct AppStyledIcon: View {
 }
 
 struct ContentView: View {
+    @EnvironmentObject private var safety: AppSafetyCoordinator
     @EnvironmentObject private var mgr: SwissKnifeManager
     @ObservedObject private var logger = globallogger
     @Environment(\.colorScheme) private var colorScheme
@@ -356,6 +357,14 @@ struct ContentView: View {
                     dataCenterSection
 
                     actionsSection
+
+                    Section {
+                        Button(RecoveryText.text("recoveryNextLaunch")) {
+                            safety.requestRecovery()
+                        }
+                    } footer: {
+                        Text(RecoveryText.text("limits"))
+                    }
 
                     systemLogsSection
                 }

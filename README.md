@@ -34,6 +34,14 @@ Swiss Knife is a feature-rich, modular iOS customization toolbox designed to emp
 
 ---
 
+## App recovery
+
+Cold launches first open an app recovery/startup screen. The normal interface starts
+only after explicit user action and a verified startup-journal write. External package
+opens save a separate copy and do not automatically apply it. See
+[app recovery behavior, tests, and limitations](docs/APP_RECOVERY.md).
+This is not system-wide safe mode, automatic tweak rollback, or boot-loop protection.
+
 ## Supported Engines & iOS Versions
 All exploit engines and features in Swiss Knife are unified under a dynamic capability resolver supporting **iOS 15.0 – 27.3**:
 

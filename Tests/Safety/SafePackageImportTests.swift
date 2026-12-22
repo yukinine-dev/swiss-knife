@@ -1,0 +1,76 @@
+import XCTest
+@testable import AppSafetyCore
+
+final class SafePackageImportTests: XCTestCase {
+    private var directory: URL!
+    private var documents: URL { directory.appendingPathComponent("Documents") }
+
+    override func setUpWithError() throws {
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws { try FileManager.default.removeItem(at: directory) }
+
+    func testRepeatedImportKeepsOriginalAndBothCopies() throws {
+        try FileManager.default.createDirectory(at: documents, withIntermediateDirectories: true)
+        let source = documents.appendingPathComponent("theme.passthm")
+        let data = Data(repeating: 42, count: 2 * 1024 * 1024 + 19)
+        try data.write(to: source)
+        let first = try SafePackageImport.copy(from: source, to: documents)
+        let second = try SafePackageImport.copy(from: source, to: documents)
+        XCTAssertNotEqual(first, second)
+        XCTAssertNotEqual(first, source)
+        XCTAssertEqual(try Data(contentsOf: source), data)
+        XCTAssertEqual(try Data(contentsOf: first), data)
+        XCTAssertEqual(try Data(contentsOf: second), data)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: documents.path).count, 3)
+    }
+
+    func testEmptyFileAndDirectoryCannotBeImported() throws {
+        let source = directory.appendingPathComponent("empty.tendies")
+        try Data().write(to: source)
+        XCTAssertThrowsError(try SafePackageImport.copy(from: source, to: documents))
+        let folder = directory.appendingPathComponent("folder.passthm")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        XCTAssertThrowsError(try SafePackageImport.copy(from: folder, to: documents))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: documents.path))
+    }
+
+    func testUnsupportedURLAndExtensionAreRejected() throws {
+        XCTAssertThrowsError(try SafePackageImport.copy(
+            from: XCTUnwrap(URL(string: "https://example.com/theme.passthm")), to: documents))
+        let source = directory.appendingPathComponent("theme.zip")
+        try Data([1]).write(to: source)
+        XCTAssertThrowsError(try SafePackageImport.copy(from: source, to: documents))
+    }
+
+    func testOversizedPackageIsRejectedBeforeCopy() throws {
+        let source = directory.appendingPathComponent("huge.tendies")
+        XCTAssertTrue(FileManager.default.createFile(atPath: source.path, contents: nil))
+        let file = try FileHandle(forWritingTo: source)
+        try file.truncate(atOffset: UInt64(SafePackageImport.maximumBytes + 1))
+        try file.close()
+        XCTAssertThrowsError(try SafePackageImport.copy(from: source, to: documents))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: documents.path))
+    }
+
+    func testSymlinkPackageIsRejected() throws {
+        let original = directory.appendingPathComponent("original")
+        try Data([1, 2, 3]).write(to: original)
+        let source = directory.appendingPathComponent("linked.passthm")
+        try FileManager.default.createSymbolicLink(at: source, withDestinationURL: original)
+        XCTAssertThrowsError(try SafePackageImport.copy(from: source, to: documents))
+        XCTAssertEqual(try Data(contentsOf: original), Data([1, 2, 3]))
+    }
+
+    func testDestinationFailureDoesNotDeleteExistingData() throws {
+        let source = directory.appendingPathComponent("theme.tendies")
+        try Data([1]).write(to: source)
+        let existing = Data("keep me".utf8)
+        try existing.write(to: documents)
+        XCTAssertThrowsError(try SafePackageImport.copy(from: source, to: documents))
+        XCTAssertEqual(try Data(contentsOf: documents), existing)
+        XCTAssertEqual(try Data(contentsOf: source), Data([1]))
+    }
+}

@@ -24,6 +24,9 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version
 
+      - name: Test app-local safety core
+        run: swift test
+
       - name: Build IPA
         run: |
           chmod +x build_swissknife_ipa.sh
