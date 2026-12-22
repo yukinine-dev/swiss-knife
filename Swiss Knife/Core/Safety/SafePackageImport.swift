@@ -19,6 +19,10 @@ nonisolated enum SafePackageImport {
     static let maximumBytes = 256 * 1024 * 1024
 
     static func copy(from source: URL, to documents: URL) throws -> URL {
+        try OperationGate.shared.run { try copyExclusively(from: source, to: documents) }
+    }
+
+    private static func copyExclusively(from source: URL, to documents: URL) throws -> URL {
         let ext = source.pathExtension.lowercased()
         guard source.isFileURL, ["passthm", "tendies"].contains(ext) else {
             throw PackageImportError.unsupportedFile
@@ -30,7 +34,8 @@ nonisolated enum SafePackageImport {
             throw PackageImportError.invalidFile
         }
         guard size.int64Value <= Int64(maximumBytes) else { throw PackageImportError.tooLarge }
-        try fm.createDirectory(at: documents, withIntermediateDirectories: true)
+        try FileSafety.directory(documents)
+        try FileSafety.freeSpace(at: documents, required: size.uint64Value)
         let id = UUID().uuidString
         let staging = documents.appendingPathComponent(".import-\(id).partial")
         let destination = documents.appendingPathComponent("Imported-\(id).\(ext)")

@@ -1,0 +1,139 @@
+import XCTest
+@testable import AppSafetyCore
+
+final class LocalFileTransactionsTests: XCTestCase {
+    private var root: URL!
+    private let before = Data("{\"version\":1}".utf8)
+    private let after = Data("{\"version\":2}".utf8)
+    private var file: URL { root.appendingPathComponent("project.json") }
+    private func store(checkpoint: @escaping (String) throws -> Void = { _ in }) -> LocalFileTransactions {
+        LocalFileTransactions(root: root, allowed: ["project.json"], checkpoint: checkpoint)
+    }
+    override func setUpWithError() throws {
+        root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try before.write(to: file)
+    }
+    override func tearDownWithError() throws { try FileManager.default.removeItem(at: root) }
+
+    func testVerifiedWriteAndRestoreAfterReopeningStore() throws {
+        let record = try store().replace("project.json", with: after)
+        XCTAssertEqual(record.state, .committed)
+        XCTAssertEqual(try Data(contentsOf: file), after)
+        try store().restore(record.id)
+        XCTAssertEqual(try Data(contentsOf: file), before)
+        XCTAssertEqual(try store().records().last?.state, .reverted)
+        try store().restore(record.id)
+        XCTAssertEqual(try Data(contentsOf: file), before)
+    }
+
+    func testInterruptedWriteAtEveryCheckpointIsRecoverable() throws {
+        for phase in ["prepared", "writing", "replaced"] {
+            let interrupted = store { reached in
+                if reached == phase { throw CocoaError(.userCancelled) }
+            }
+            XCTAssertThrowsError(try interrupted.replace("project.json", with: after))
+            let record = try XCTUnwrap(store().records().last)
+            XCTAssertTrue(record.state.unfinished)
+            XCTAssertThrowsError(try store().replace("project.json", with: Data([3])))
+            try store().restore(record.id)
+            XCTAssertEqual(try Data(contentsOf: file), before)
+        }
+    }
+
+    func testInterruptedRestoreIsIdempotent() throws {
+        for phase in ["reverting", "restored"] {
+            let record = try store().replace("project.json", with: after)
+            XCTAssertThrowsError(try store(checkpoint: { if $0 == phase { throw CocoaError(.userCancelled) } }).restore(record.id))
+            XCTAssertEqual(try store().records().last?.state, .reverting)
+            try store().restore(record.id)
+            XCTAssertEqual(try Data(contentsOf: file), before)
+        }
+    }
+
+    func testForeignEditIsNotOverwrittenByRestore() throws {
+        let record = try store().replace("project.json", with: after)
+        let foreign = Data("another writer".utf8)
+        try foreign.write(to: file)
+        XCTAssertThrowsError(try store().restore(record.id))
+        XCTAssertEqual(try Data(contentsOf: file), foreign)
+    }
+
+    func testCorruptBackupIsRejectedBeforeTouchingTarget() throws {
+        let record = try store().replace("project.json", with: after)
+        let backup = root.appendingPathComponent(".operations/\(record.id.uuidString)/original.bin")
+        try Data([0]).write(to: backup)
+        XCTAssertThrowsError(try store().restore(record.id))
+        XCTAssertEqual(try Data(contentsOf: file), after)
+    }
+
+    func testFailedPreflightLeavesOriginalAndNoOperation() throws {
+        let full = LocalFileTransactions(root: root, allowed: ["project.json"], capacity: { _, _ in
+            throw FileSafetyError.insufficientSpace
+        })
+        XCTAssertThrowsError(try full.replace("project.json", with: after))
+        XCTAssertEqual(try Data(contentsOf: file), before)
+        XCTAssertTrue(try store().records().isEmpty)
+    }
+
+    func testExternalChangeAfterSnapshotStopsWrite() throws {
+        let foreign = Data("external".utf8)
+        let interrupted = store { phase in if phase == "prepared" { try foreign.write(to: self.file) } }
+        XCTAssertThrowsError(try interrupted.replace("project.json", with: after))
+        XCTAssertEqual(try Data(contentsOf: file), foreign)
+        XCTAssertEqual(try store().records().last?.state, .prepared)
+    }
+
+    func testRestoringNewFileRemovesOnlyMatchingCreatedContents() throws {
+        try FileManager.default.removeItem(at: file)
+        let record = try store().replace("project.json", with: after)
+        try store().restore(record.id)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    func testAllowlistAndSymlinkRestrictions() throws {
+        XCTAssertThrowsError(try store().replace("../project.json", with: after))
+        XCTAssertThrowsError(try store().replace("other.json", with: after))
+        let target = root.appendingPathComponent("original.json")
+        try FileManager.default.moveItem(at: file, to: target)
+        try FileManager.default.createSymbolicLink(at: file, withDestinationURL: target)
+        XCTAssertThrowsError(try store().replace("project.json", with: after))
+        XCTAssertEqual(try Data(contentsOf: target), before)
+    }
+
+    func testRetentionNeverPrunesUnfinishedOperations() throws {
+        _ = try store().replace("project.json", with: after)
+        _ = try store().replace("project.json", with: before)
+        XCTAssertThrowsError(try store(checkpoint: { if $0 == "prepared" { throw CocoaError(.userCancelled) } })
+            .replace("project.json", with: after))
+        XCTAssertThrowsError(try store().pruneCompleted(keeping: 1))
+        XCTAssertEqual(try store().records().count, 3)
+        let pending = try XCTUnwrap(store().records().last)
+        try store().restore(pending.id)
+        try store().pruneCompleted(keeping: 1)
+        XCTAssertEqual(try store().records().count, 1)
+    }
+
+    func testArchiveResetPreservesDamagedJournalAndDraftBeforeFreshStart() throws {
+        _ = try store().replace("project.json", with: after)
+        let record = try XCTUnwrap(store().records().last)
+        let metadata = root.appendingPathComponent(".operations/\(record.id.uuidString)/record.json")
+        try Data("broken".utf8).write(to: metadata)
+        let parent = root.deletingLastPathComponent()
+        let export = parent.appendingPathComponent("\(UUID().uuidString).zip")
+        defer { try? FileManager.default.removeItem(at: export) }
+        // Place the test root in an isolated parent so archived drafts remain test-owned.
+        let isolated = root.appendingPathComponent("isolated")
+        let nested = isolated.appendingPathComponent("Draft")
+        try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+        try Data("broken".utf8).write(to: nested.appendingPathComponent("record.json"))
+        try DraftRecoveryArchive.archiveAndReset(root: nested, export: export)
+        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: nested.path).isEmpty)
+        let files = try SafeArchive.readFiles(export, include: { _ in true })
+        XCTAssertEqual(files["record.json"], Data("broken".utf8))
+        let retained = try FileManager.default.contentsOfDirectory(at: isolated.appendingPathComponent("ArchivedDrafts"), includingPropertiesForKeys: nil)
+        XCTAssertEqual(retained.count, 1)
+        XCTAssertEqual(try Data(contentsOf: XCTUnwrap(retained.first).appendingPathComponent("record.json")), Data("broken".utf8))
+    }
+
+}

@@ -14,6 +14,9 @@ final class AppSafetyCoordinator: ObservableObject {
     @Published var message: String?
     @Published var pendingImport: ImportRequest?
     @Published private(set) var importBusy = false
+    @Published private(set) var draftOperations: [LocalFileRecord] = []
+    @Published private(set) var draftRecoveryError: String?
+    @Published private(set) var recoveryBusy = false
     private(set) var didInitializeRuntime = false
     private(set) var startupValidated = false
     private var store: LaunchSafetyStore?
@@ -36,10 +39,79 @@ final class AppSafetyCoordinator: ObservableObject {
         } catch {
             reportStorageFailure(error)
         }
+        reloadDraftOperations()
+    }
+
+    var canStartNormally: Bool {
+        storageError == nil && draftRecoveryError == nil && !recoveryBusy &&
+        !draftOperations.contains(where: { $0.state.unfinished })
+    }
+
+    private static var draftRoot: URL {
+        URL(fileURLWithPath: NSHomeDirectory())
+            .appendingPathComponent("Library/Application Support/SwissKnife/TendiesEditor/Draft", isDirectory: true)
+    }
+
+    private func reloadDraftOperations() {
+        do {
+            draftOperations = try LocalFileTransactions(root: Self.draftRoot, allowed: ["project.json"]).records()
+            draftRecoveryError = nil
+            if draftOperations.contains(where: { $0.state.unfinished }) { needsRecovery = true }
+        } catch {
+            draftRecoveryError = error.localizedDescription
+            needsRecovery = true
+        }
+    }
+
+    func restoreDraft(_ id: UUID) {
+        guard !runtimeStarted, !recoveryBusy else { return }
+        recoveryBusy = true
+        let root = Self.draftRoot
+        Task {
+            defer { recoveryBusy = false; reloadDraftOperations() }
+            do {
+                try await Task.detached {
+                    try LocalFileTransactions(root: root, allowed: ["project.json"]).restore(id)
+                }.value
+                message = RecoveryText.text("draftRestored")
+            } catch { message = error.localizedDescription }
+        }
+    }
+
+    func exportDraftRecovery() {
+        guard !runtimeStarted, !recoveryBusy else { return }
+        recoveryBusy = true
+        let root = Self.draftRoot
+        Task {
+            defer { recoveryBusy = false }
+            do {
+                let documents = try FileManager.default.url(for: .documentDirectory, in: .userDomainMask,
+                                                            appropriateFor: nil, create: true)
+                let output = documents.appendingPathComponent("RecoveryExports/WallpaperDraft-\(UUID().uuidString).zip")
+                try await Task.detached { try SafeArchive.exportDirectory(root, to: output) }.value
+                message = RecoveryText.text("draftExported") + "\n" + output.lastPathComponent
+            } catch { message = error.localizedDescription }
+        }
+    }
+
+    func archiveDraftAndReset() {
+        guard !runtimeStarted, !recoveryBusy else { return }
+        recoveryBusy = true
+        let root = Self.draftRoot
+        Task {
+            defer { recoveryBusy = false; reloadDraftOperations() }
+            do {
+                let documents = try FileManager.default.url(for: .documentDirectory, in: .userDomainMask,
+                                                            appropriateFor: nil, create: true)
+                let output = documents.appendingPathComponent("RecoveryExports/ArchivedDraft-\(UUID().uuidString).zip")
+                try await Task.detached { try DraftRecoveryArchive.archiveAndReset(root: root, export: output) }.value
+                message = RecoveryText.text("draftArchived") + "\n" + output.lastPathComponent
+            } catch { message = error.localizedDescription }
+        }
     }
 
     func startNormalSession() {
-        guard !runtimeStarted, storageError == nil, let store else { return }
+        guard !runtimeStarted, canStartNormally, let store else { return }
         do {
             // Persist first, before constructing the normal UI or its shared manager.
             try store.beginSession()
@@ -161,6 +233,9 @@ final class AppSafetyCoordinator: ObservableObject {
             previousSession: previousRecord, currentSession: store?.record,
             normalRuntimeStarted: runtimeStarted, appStartupValidated: startupValidated,
             journalError: storageError,
+            draftOperationCount: draftOperations.count,
+            unfinishedDraftOperationCount: draftOperations.filter { $0.state.unfinished }.count,
+            draftRecoveryError: draftRecoveryError,
             scope: "App startup only. No system health, tweak rollback, or boot-loop recovery guarantee. No file contents or full application logs included."
         )
         let encoder = JSONEncoder()
@@ -184,6 +259,9 @@ private nonisolated struct StartupDiagnosticReport: Encodable {
     let normalRuntimeStarted: Bool
     let appStartupValidated: Bool
     let journalError: String?
+    let draftOperationCount: Int
+    let unfinishedDraftOperationCount: Int
+    let draftRecoveryError: String?
     let scope: String
 }
 

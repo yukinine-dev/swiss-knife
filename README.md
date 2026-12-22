@@ -40,7 +40,12 @@ Cold launches first open an app recovery/startup screen. The normal interface st
 only after explicit user action and a verified startup-journal write. External package
 opens save a separate copy and do not automatically apply it. See
 [app recovery behavior, tests, and limitations](docs/APP_RECOVERY.md).
-This is not system-wide safe mode, automatic tweak rollback, or boot-loop protection.
+The protection layer also validates archive extraction, journals wallpaper editor draft
+saves, preserves verified local backups, and provides conflict-aware draft restore and
+export. See [coverage and limitations](docs/OPERATION_SAFETY.md). Reviewed beta builds
+require explicit selection and approval of the current commit; forks are not combined
+automatically. This is not system-wide safe mode, automatic system tweak rollback, or
+boot-loop protection.
 
 ## Supported Engines & iOS Versions
 All exploit engines and features in Swiss Knife are unified under a dynamic capability resolver supporting **iOS 15.0 – 27.3**:

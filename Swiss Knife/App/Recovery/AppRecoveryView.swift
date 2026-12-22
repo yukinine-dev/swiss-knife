@@ -4,8 +4,8 @@ import UniformTypeIdentifiers
 struct AppRecoveryView: View {
     @ObservedObject var safety: AppSafetyCoordinator
     @State private var confirmStart = false
-    @State private var confirmReset = false
     @State private var exporting = false
+    @State private var confirmation: RecoveryConfirmation?
     @State private var document = SafetyReportDocument()
 
     var body: some View {
@@ -40,12 +40,41 @@ struct AppRecoveryView: View {
                             if safety.needsRecovery { confirmStart = true }
                             else { safety.startNormalSession() }
                         }
-                        .disabled(safety.storageError != nil)
+                        .disabled(!safety.canStartNormally)
 
                         if safety.storageError != nil {
-                            Button(RecoveryText.text("resetJournal")) { confirmReset = true }
+                            Button(RecoveryText.text("resetJournal")) { confirmation = .resetJournal }
                                 .disabled(!safety.canResetJournal)
                         }
+                    }
+                }
+                if !safety.runtimeStarted {
+                    Section(header: Text(RecoveryText.text("draftRecovery"))) {
+                        Text(RecoveryText.text("draftScope"))
+                        if let error = safety.draftRecoveryError { Text(error).textSelection(.enabled) }
+                        if safety.draftOperations.contains(where: { $0.state.unfinished }) {
+                            Text(RecoveryText.text("unfinishedDraft"))
+                        }
+                        ForEach(safety.draftOperations.reversed().filter { $0.state != .reverted }) { record in
+                            Button {
+                                confirmation = .restoreDraft(record.id)
+                            } label: {
+                                VStack(alignment: .leading) {
+                                    Text(RecoveryText.text("restoreDraftVersion"))
+                                    Text(record.createdAt, style: .date)
+                                    Text(record.createdAt, style: .time)
+                                    if record.state.unfinished { Text(RecoveryText.text("unfinished")) }
+                                }
+                            }
+                            .disabled(safety.recoveryBusy)
+                        }
+                        Button(RecoveryText.text("exportDraftBackup")) { confirmation = .exportDraft }
+                            .disabled(safety.recoveryBusy)
+                        if safety.draftRecoveryError != nil || safety.draftOperations.contains(where: { $0.state.unfinished }) {
+                            Button(RecoveryText.text("archiveDraftReset")) { confirmation = .archiveDraft }
+                                .disabled(safety.recoveryBusy)
+                        }
+                        if safety.recoveryBusy { ProgressView() }
                     }
                 }
                 Section(header: Text(RecoveryText.text("deviceRecovery"))) {
@@ -59,17 +88,48 @@ struct AppRecoveryView: View {
                 Button(RecoveryText.text("open")) { safety.startNormalSession() }
                 Button(RecoveryText.text("cancel"), role: .cancel) {}
             } message: { Text(RecoveryText.text("retryMessage")) }
-            .confirmationDialog(RecoveryText.text("resetJournal"), isPresented: $confirmReset,
-                                titleVisibility: .visible) {
-                Button(RecoveryText.text("resetJournal")) { safety.resetJournal() }
+            .confirmationDialog(RecoveryText.text(confirmation?.titleKey ?? "notice"), isPresented: Binding(
+                get: { confirmation != nil },
+                set: { if !$0 { confirmation = nil } }
+            ), titleVisibility: .visible, presenting: confirmation) { action in
+                Button(RecoveryText.text(action.titleKey)) {
+                    switch action {
+                    case .resetJournal: safety.resetJournal()
+                    case .restoreDraft(let id): safety.restoreDraft(id)
+                    case .exportDraft: safety.exportDraftRecovery()
+                    case .archiveDraft: safety.archiveDraftAndReset()
+                    }
+                }
                 Button(RecoveryText.text("cancel"), role: .cancel) {}
-            } message: { Text(RecoveryText.text("resetMessage")) }
+            } message: { action in Text(RecoveryText.text(action.messageKey)) }
             .fileExporter(isPresented: $exporting, document: document,
                           contentType: .json, defaultFilename: "SwissKnife-startup-diagnostics") { result in
                 if case .failure(let error) = result { safety.message = error.localizedDescription }
             }
         }
         .navigationViewStyle(.stack)
+    }
+}
+
+private enum RecoveryConfirmation {
+    case resetJournal, restoreDraft(UUID), exportDraft, archiveDraft
+
+    var titleKey: String {
+        switch self {
+        case .resetJournal: return "resetJournal"
+        case .restoreDraft: return "restoreDraftVersion"
+        case .exportDraft: return "exportDraftBackup"
+        case .archiveDraft: return "archiveDraftReset"
+        }
+    }
+
+    var messageKey: String {
+        switch self {
+        case .resetJournal: return "resetMessage"
+        case .restoreDraft: return "draftRestoreWarning"
+        case .exportDraft: return "draftExportWarning"
+        case .archiveDraft: return "archiveDraftResetWarning"
+        }
     }
 }
 

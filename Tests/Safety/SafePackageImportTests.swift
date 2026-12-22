@@ -73,4 +73,15 @@ final class SafePackageImportTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: documents), existing)
         XCTAssertEqual(try Data(contentsOf: source), Data([1]))
     }
+
+    func testDestinationSymlinkIsRejected() throws {
+        let real = directory.appendingPathComponent("real")
+        try FileManager.default.createDirectory(at: real, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: documents, withDestinationURL: real)
+        let source = directory.appendingPathComponent("theme.passthm")
+        try Data([1]).write(to: source)
+        XCTAssertThrowsError(try SafePackageImport.copy(from: source, to: documents))
+        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: real.path).isEmpty)
+    }
+
 }

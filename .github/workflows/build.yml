@@ -25,7 +25,9 @@ jobs:
         run: xcodebuild -version
 
       - name: Test app-local safety core
-        run: swift test
+        run: |
+          swift test
+          python3 -m unittest discover -s Tests/Policy -v
 
       - name: Build IPA
         run: |

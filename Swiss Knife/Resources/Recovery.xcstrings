@@ -527,6 +527,278 @@
           }
         }
       }
+    },
+    "draftRecovery": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановление черновика обоев"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wallpaper draft recovery"
+          }
+        }
+      }
+    },
+    "draftScope": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Здесь восстанавливается только локальный черновик редактора. Применённые системные обои не меняются."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the editor’s local draft is restored here. Applied system wallpapers are not changed."
+          }
+        }
+      }
+    },
+    "unfinishedDraft": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Есть незавершённое сохранение черновика. Разрешите его восстановлением перед обычным запуском."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A draft save was interrupted. Resolve it by restoring before starting normally."
+          }
+        }
+      }
+    },
+    "unfinished": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Незавершённая операция"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unfinished operation"
+          }
+        }
+      }
+    },
+    "restoreDraftVersion": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить состояние до этой записи"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore the state before this save"
+          }
+        }
+      }
+    },
+    "draftRestoreWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копия будет проверена перед восстановлением. Если текущий файл изменился другим процессом или копия повреждена, запись будет запрещена."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup will be verified first. If the current file was changed by another writer or the backup is damaged, restoration is refused."
+          }
+        }
+      }
+    },
+    "exportDraftBackup": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспортировать резервные копии черновика"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export draft recovery backups"
+          }
+        }
+      }
+    },
+    "draftExportWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Архив включает изображения черновика и сохранённые версии. Он будет записан в Documents/RecoveryExports; скопируйте его с устройства через «Файлы»."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The archive includes draft images and retained versions. It will be saved in Documents/RecoveryExports; copy it off the device using Files."
+          }
+        }
+      }
+    },
+    "draftRestored": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Локальный черновик восстановлен и проверен. Системные изменения не отменялись."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The local draft was restored and verified. System changes were not undone."
+          }
+        }
+      }
+    },
+    "draftExported": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Архив проверен и сохранён в Documents/RecoveryExports."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The archive was verified and saved in Documents/RecoveryExports."
+          }
+        }
+      }
+    },
+    "backupDeletionBlocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удаление оригиналов отключено: для этих копий нет проверенного признака, что они больше не нужны для восстановления."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleting original backups is disabled: these legacy sets do not track whether the originals are still needed for recovery."
+          }
+        }
+      }
+    },
+    "archiveDraftReset": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить архив и начать новый черновик"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive and start a fresh draft"
+          }
+        }
+      }
+    },
+    "archiveDraftResetWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сначала будет проверен ZIP-архив с черновиком и изображениями в Documents/RecoveryExports. Старый каталог останется в ArchivedDrafts. Редактор начнёт с пустого черновика. Это не восстановление системных файлов."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A verified ZIP of the draft and images is saved in Documents/RecoveryExports first. The old directory is retained in ArchivedDrafts. The editor will start with an empty draft. This does not restore system files."
+          }
+        }
+      }
+    },
+    "draftArchived": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Старый черновик сохранён в архиве и отдельном каталоге. Можно начать новый."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The old draft is preserved in the export and a separate directory. A fresh draft can now be started."
+          }
+        }
+      }
+    },
+    "draftSaveFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Черновик не сохранён. Проверьте диагностику восстановления перед следующими изменениями."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The draft was not saved. Check recovery diagnostics before making further changes."
+          }
+        }
+      }
+    },
+    "draftRetentionFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Черновик сохранён, но очистка старых резервных копий не завершена."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The draft was saved, but old recovery data could not be cleaned up."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

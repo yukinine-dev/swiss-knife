@@ -1,6 +1,8 @@
 # App recovery and safety boundary
 
-This change provides **app startup recovery and non-destructive external package import**.
+This change provides **app startup recovery, non-destructive external package import,
+validated archive extraction, and local wallpaper-draft recovery**. See
+[the operation coverage matrix](OPERATION_SAFETY.md) for precise integration boundaries.
 It does not provide universal tweak rollback, kernel recovery, SpringBoard safe mode,
 or protection against an iOS boot loop. A successful build or an app heartbeat is not
 proof that a system modification is safe.
@@ -75,8 +77,10 @@ require confirmation and copy into a unique filename in the app's Documents fold
   handlers immediately apply packages. The saved copy must be selected manually from
   the relevant feature. Internal feature import/apply flows are otherwise unchanged.
 
-This does not validate archive contents, decompression size, or system compatibility.
-It is not a safety audit of the existing feature-specific importers.
+The initial external copy does not unpack the archive. Integrated icon-theme,
+passcode-editor and wallpaper extractors now use shared path, size, count and CRC
+checks described in OPERATION_SAFETY.md. System compatibility and native/FFI import
+paths remain outside that guarantee.
 
 ## Verification
 
@@ -87,7 +91,7 @@ background/foreground transitions, corrupt/future/oversized journals, write/read
 failures, explicit archival, symlinks, repeated imports, same-directory source imports,
 oversized packages and destination failures.
 
-Validation performed for this change in the Linux workspace: 23 XCTest cases passed
+Validation of the initial startup layer in the Linux workspace: 23 XCTest cases passed
 with the official Swift 6.2 toolchain; the safety core also passed type checking with
 Swift 5 language mode and default MainActor isolation (matching the app settings).
 The changed UI files passed Swift parser checks; the recovery catalog and Info.plist

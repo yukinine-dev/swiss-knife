@@ -409,16 +409,22 @@ final class TendiesEditorModel: ObservableObject {
         let lockData = sourceData(for: snapshot.lock)
         let homeData = sourceData(for: snapshot.home)
         let store = draftStore
-        draftSaveTask = Task.detached(priority: .utility) {
+        draftSaveTask = Task.detached(priority: .utility) { [weak self] in
             try? await Task.sleep(nanoseconds: 500_000_000)
             guard !Task.isCancelled else { return }
-            await store.save(
+            let failure = await store.save(
                 snapshot: snapshot,
                 lockData: lockData,
                 homeData: homeData,
                 generation: generation
             )
+            if let failure { await self?.reportDraftFailure(failure, generation: generation) }
         }
+    }
+
+    private func reportDraftFailure(_ failure: String, generation: UInt64) {
+        guard generation == draftGeneration else { return }
+        errorMessage = RecoveryText.text("draftSaveFailed") + "\n" + failure
     }
 
     func restoreDraft() async {
@@ -437,13 +443,14 @@ final class TendiesEditorModel: ObservableObject {
         let lockData = sourceData(for: snapshot.lock)
         let homeData = sourceData(for: snapshot.home)
         let store = draftStore
-        Task.detached(priority: .utility) {
-            await store.save(
+        Task.detached(priority: .utility) { [weak self] in
+            let failure = await store.save(
                 snapshot: snapshot,
                 lockData: lockData,
                 homeData: homeData,
                 generation: generation
             )
+            if let failure { await self?.reportDraftFailure(failure, generation: generation) }
         }
     }
 
@@ -489,35 +496,75 @@ private actor TendiesDraftStore {
             .appendingPathComponent("Library/Application Support/SwissKnife/TendiesEditor/Draft", isDirectory: true)
     }
 
-    func save(snapshot: TendiesDocument, lockData: Data?, homeData: Data?, generation: UInt64) {
-        guard generation > newestGeneration else { return }
-        newestGeneration = generation
+    func save(snapshot: TendiesDocument, lockData: Data?, homeData: Data?, generation: UInt64) -> String? {
+        guard generation > newestGeneration else { return nil }
         let fm = FileManager.default
         let directory = self.directory
         do {
             try fm.createDirectory(at: directory, withIntermediateDirectories: true)
-            var validNames = Set(["project.json"])
+            let transactions = LocalFileTransactions(root: directory, allowed: ["project.json"])
+            guard !(try transactions.records()).contains(where: { $0.state.unfinished }) else {
+                throw FileSafetyError.unfinishedOperation
+            }
+            var images: [UUID: Data] = [:]
             for (layer, data) in [(snapshot.lock, lockData), (snapshot.home, homeData)] {
-                guard let id = layer.sourceID, let data else { continue }
-                let name = "\(id.uuidString).image"
-                validNames.insert(name)
-                let url = directory.appendingPathComponent(name)
-                if !fm.fileExists(atPath: url.path) { try data.write(to: url, options: .atomic) }
+                guard let id = layer.sourceID else { continue }
+                guard let data, UInt64(data.count) <= 128 * 1024 * 1024 else { throw FileSafetyError.invalidFile }
+                if let existing = images[id], existing != data { throw FileSafetyError.conflict }
+                images[id] = data
+            }
+            var newBytes: UInt64 = 0
+            for (id, data) in images where !fm.fileExists(atPath: directory.appendingPathComponent("\(id.uuidString).image").path) {
+                newBytes += UInt64(data.count)
+            }
+            try FileSafety.freeSpace(at: directory, required: newBytes)
+            let existingFiles = try fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+            var retainedImageBytes: UInt64 = 0
+            for image in existingFiles where image.pathExtension == "image" {
+                retainedImageBytes += try FileSafety.regularSize(image, limit: 128 * 1024 * 1024)
+            }
+            guard retainedImageBytes + newBytes <= 512 * 1024 * 1024 else { throw FileSafetyError.limitExceeded }
+            for (id, data) in images {
+                let url = directory.appendingPathComponent("\(id.uuidString).image")
+                if !fm.fileExists(atPath: url.path) {
+                    try data.write(to: url, options: .atomic)
+                    let handle = try FileHandle(forWritingTo: url)
+                    do { try handle.synchronize(); try handle.close() }
+                    catch { try? handle.close(); throw error }
+                }
+                _ = try FileSafety.regularSize(url, limit: 128 * 1024 * 1024)
+                guard try Data(contentsOf: url, options: .mappedIfSafe) == data else { throw FileSafetyError.conflict }
             }
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.sortedKeys]
-            try encoder.encode(snapshot).write(
-                to: directory.appendingPathComponent("project.json"),
-                options: .atomic
-            )
-            for url in try fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) {
-                if !validNames.contains(url.lastPathComponent) { try? fm.removeItem(at: url) }
+            try transactions.replace("project.json", with: encoder.encode(snapshot))
+            newestGeneration = generation
+            // Retention is separate from the verified save. A failed cleanup keeps old assets.
+            do {
+                try transactions.pruneCompleted(keeping: 20)
+                var referenced = Set<UUID>()
+                for data in try transactions.retainedVersions() {
+                    let saved = try JSONDecoder().decode(TendiesDocument.self, from: data)
+                    if let id = saved.lock.sourceID { referenced.insert(id) }
+                    if let id = saved.home.sourceID { referenced.insert(id) }
+                }
+                for url in existingFiles where url.pathExtension == "image" {
+                    if let id = UUID(uuidString: url.deletingPathExtension().lastPathComponent), !referenced.contains(id) {
+                        try fm.removeItem(at: url)
+                    }
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    globallogger.log(RecoveryText.text("draftRetentionFailed") + " \(error.localizedDescription)")
+                }
             }
         } catch {
             DispatchQueue.main.async {
                 globallogger.log(L("[Обои] Не удалось сохранить черновик: %@", Logger.russianDescription(of: error)))
             }
+            return error.localizedDescription
         }
+        return nil
     }
 
     func load() -> (TendiesDocument, [UUID: TendiesImageSource])? {

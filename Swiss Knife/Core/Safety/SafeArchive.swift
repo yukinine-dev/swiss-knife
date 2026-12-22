@@ -1,0 +1,208 @@
+import Foundation
+import ZIPFoundation
+
+nonisolated struct ArchiveBudget: Sendable {
+    var compressed: UInt64 = 256 * 1024 * 1024
+    var entry: UInt64 = 128 * 1024 * 1024
+    var expanded: UInt64 = 512 * 1024 * 1024
+    var count: Int = 4096
+}
+
+nonisolated struct ArchivePathIndex {
+    private var paths: [String: Bool] = [:]
+    private var directories = Set<String>()
+
+    mutating func insert(_ raw: String, directory: Bool) throws -> String {
+        let rawPath = directory && raw.hasSuffix("/") ? String(raw.dropLast()) : raw
+        let path = try FileSafety.relativePath(rawPath)
+        let key = FileSafety.identity(path)
+        guard paths[key] == nil, directory || !directories.contains(key) else { throw FileSafetyError.invalidPath }
+        let parts = key.split(separator: "/")
+        for depth in 1..<parts.count {
+            let parent = parts.prefix(depth).joined(separator: "/")
+            guard paths[parent] != false else { throw FileSafetyError.invalidPath }
+            directories.insert(parent)
+        }
+        paths[key] = directory
+        return path
+    }
+}
+
+/// Validates the whole directory before creating output. Streaming checks do not trust declared sizes.
+nonisolated enum SafeArchive {
+    private struct Checked {
+        let archive: Archive
+        let entries: [(Entry, String)]
+        let expanded: UInt64
+    }
+
+    private static func check(_ url: URL, budget: ArchiveBudget) throws -> Checked {
+        let size = try FileSafety.regularSize(url, limit: budget.compressed)
+        guard size > 0 else { throw FileSafetyError.invalidFile }
+        let expectedCount = try entryCount(url, size: size, budget: budget)
+        let archive = try Archive(url: url, accessMode: .read)
+        var index = ArchivePathIndex()
+        var entries: [(Entry, String)] = []
+        var total: UInt64 = 0
+        for entry in archive {
+            guard entries.count < budget.count, entry.type != .symlink else { throw FileSafetyError.limitExceeded }
+            let path = try index.insert(entry.path, directory: entry.type == .directory)
+            guard entry.uncompressedSize <= budget.entry,
+                  entry.uncompressedSize <= budget.expanded - total else { throw FileSafetyError.limitExceeded }
+            if entry.type == .directory && entry.uncompressedSize != 0 { throw FileSafetyError.invalidFile }
+            total += entry.uncompressedSize
+            entries.append((entry, path))
+        }
+        guard entries.count == expectedCount else { throw FileSafetyError.invalidFile }
+        return Checked(archive: archive, entries: entries, expanded: total)
+    }
+
+    /// Small packages do not need multi-disk ZIP or ZIP64. Check the declared count
+    /// because ZIPFoundation's iterator can stop early on a damaged directory entry.
+    private static func entryCount(_ url: URL, size: UInt64, budget: ArchiveBudget) throws -> Int {
+        guard size >= 22 else { throw FileSafetyError.invalidFile }
+        let file = try FileHandle(forReadingFrom: url)
+        defer { try? file.close() }
+        let length = min(size, 65_557)
+        try file.seek(toOffset: size - length)
+        guard let data = try file.read(upToCount: Int(length)), data.count == Int(length) else {
+            throw FileSafetyError.invalidFile
+        }
+        let bytes = [UInt8](data)
+        func u16(_ i: Int) -> UInt64 { UInt64(bytes[i]) | UInt64(bytes[i + 1]) << 8 }
+        func u32(_ i: Int) -> UInt64 { u16(i) | u16(i + 2) << 16 }
+        for i in stride(from: bytes.count - 22, through: 0, by: -1) {
+            guard u32(i) == 0x06054b50, i + 22 + Int(u16(i + 20)) == bytes.count else { continue }
+            let count = u16(i + 10)
+            guard u16(i + 4) == 0, u16(i + 6) == 0, u16(i + 8) == count,
+                  count > 0, count < 0xffff, budget.count > 0, count <= UInt64(budget.count),
+                  u32(i + 12) < 0xffffffff, u32(i + 16) < 0xffffffff,
+                  u32(i + 12) + u32(i + 16) == size - length + UInt64(i) else {
+                throw FileSafetyError.invalidFile
+            }
+            return Int(count)
+        }
+        throw FileSafetyError.invalidFile
+    }
+
+    static func validate(_ url: URL, budget: ArchiveBudget = ArchiveBudget()) throws {
+        _ = try check(url, budget: budget)
+    }
+
+    private static func isMetadata(_ path: String) -> Bool {
+        let components = path.split(separator: "/")
+        return components.first == "__MACOSX" || components.contains { $0 == ".DS_Store" || $0.hasPrefix("._") }
+    }
+
+    private static func stream(_ entry: Entry, from archive: Archive, limit: UInt64,
+                               consume: (Data) throws -> Void) throws {
+        var actual: UInt64 = 0
+        let checksum = try archive.extract(entry, bufferSize: 64 * 1024, skipCRC32: false) { chunk in
+            guard UInt64(chunk.count) <= limit - actual,
+                  UInt64(chunk.count) <= entry.uncompressedSize - actual else { throw FileSafetyError.limitExceeded }
+            actual += UInt64(chunk.count)
+            try consume(chunk)
+        }
+        guard actual == entry.uncompressedSize, checksum == entry.checksum else { throw FileSafetyError.invalidFile }
+    }
+
+    static func extract(_ url: URL, to destination: URL, budget: ArchiveBudget = ArchiveBudget()) throws {
+        try OperationGate.shared.run {
+            let checked = try check(url, budget: budget)
+            let fm = FileManager.default
+            try FileSafety.directory(destination)
+            guard try fm.contentsOfDirectory(atPath: destination.path).isEmpty else { throw FileSafetyError.conflict }
+            try FileSafety.freeSpace(at: destination, required: checked.expanded)
+            let staging = destination.deletingLastPathComponent().appendingPathComponent(".extract-\(UUID().uuidString)")
+            try FileSafety.directory(staging)
+            defer { try? fm.removeItem(at: staging) }
+            for (entry, path) in checked.entries {
+                if isMetadata(path) { continue }
+                let output = staging.appendingPathComponent(path)
+                if entry.type == .directory {
+                    try FileSafety.directory(output)
+                    continue
+                }
+                try FileSafety.directory(output.deletingLastPathComponent())
+                guard fm.createFile(atPath: output.path, contents: nil) else { throw FileSafetyError.invalidFile }
+                let handle = try FileHandle(forWritingTo: output)
+                do {
+                    try stream(entry, from: checked.archive, limit: budget.entry) { try handle.write(contentsOf: $0) }
+                    try handle.synchronize()
+                    try handle.close()
+                } catch {
+                    try? handle.close()
+                    throw error
+                }
+            }
+            // Publish only a complete validated workspace; never replace existing contents.
+            guard try fm.contentsOfDirectory(atPath: destination.path).isEmpty else { throw FileSafetyError.conflict }
+            try fm.removeItem(at: destination)
+            try fm.moveItem(at: staging, to: destination)
+        }
+    }
+
+    static func readFiles(_ url: URL, memoryLimit: UInt64 = 64 * 1024 * 1024,
+                          include: (String) -> Bool) throws -> [String: Data] {
+        try OperationGate.shared.run {
+            let checked = try check(url, budget: ArchiveBudget())
+            var result: [String: Data] = [:]
+            var remaining = memoryLimit
+            for (entry, path) in checked.entries where entry.type == .file && !isMetadata(path) && include(path) {
+                guard entry.uncompressedSize <= remaining else { throw FileSafetyError.limitExceeded }
+                var bytes = Data()
+                try stream(entry, from: checked.archive, limit: remaining) { bytes.append($0) }
+                remaining -= UInt64(bytes.count)
+                result[path] = bytes
+            }
+            return result
+        }
+    }
+
+    /// Export a complete app-owned recovery directory, including retained image assets.
+    /// Callers must provide a new destination outside the source directory.
+    static func exportDirectory(_ root: URL, to destination: URL) throws {
+        try OperationGate.shared.run {
+            let fm = FileManager.default
+            try FileSafety.directory(root)
+            let source = root.resolvingSymlinksInPath().standardizedFileURL
+            let output = destination.resolvingSymlinksInPath().standardizedFileURL
+            guard !output.path.hasPrefix(source.path + "/"), !fm.fileExists(atPath: output.path) else {
+                throw FileSafetyError.conflict
+            }
+            guard let walker = fm.enumerator(at: source, includingPropertiesForKeys: nil) else {
+                throw FileSafetyError.invalidPath
+            }
+            let budget = ArchiveBudget()
+            var files: [String] = []
+            var total: UInt64 = 0
+            for case let url as URL in walker {
+                let a = try fm.attributesOfItem(atPath: url.path)
+                if a[.type] as? FileAttributeType == .typeDirectory { continue }
+                let size = try FileSafety.regularSize(url, limit: budget.entry)
+                guard files.count < budget.count, size <= budget.expanded - total else { throw FileSafetyError.limitExceeded }
+                total += size
+                let relative = String(url.path.dropFirst(source.path.count + 1))
+                files.append(try FileSafety.relativePath(relative))
+            }
+            guard !files.isEmpty else { throw FileSafetyError.invalidFile }
+            try FileSafety.directory(output.deletingLastPathComponent())
+            try FileSafety.freeSpace(at: output.deletingLastPathComponent(), required: total)
+            let temporary = output.deletingLastPathComponent().appendingPathComponent(".backup-\(UUID().uuidString).zip")
+            defer { try? fm.removeItem(at: temporary) }
+            do {
+                let archive = try Archive(url: temporary, accessMode: .create)
+                for path in files.sorted() {
+                    try archive.addEntry(with: path, relativeTo: source, compressionMethod: .deflate, bufferSize: 64 * 1024)
+                }
+            }
+            let checked = try check(temporary, budget: budget)
+            // Verify every exported stream, not just its central directory.
+            for (entry, _) in checked.entries where entry.type == .file {
+                try stream(entry, from: checked.archive, limit: budget.entry) { _ in }
+            }
+            try fm.moveItem(at: temporary, to: output)
+        }
+    }
+
+}

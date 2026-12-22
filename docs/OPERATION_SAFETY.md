@@ -1,0 +1,115 @@
+# Protection coverage and remaining work
+
+The iOS 15–27.3 claim is an aggregate of engine support. It is not evidence that a
+particular write, backup, or restore works on every device/build. No new system-level
+compatibility claims or privileged access mechanisms are introduced here.
+
+## Implemented boundaries
+
+| Operation | Preflight and backup | Recovery and limits |
+| --- | --- | --- |
+| Startup journal | Bounded regular JSON, schema check, atomic write, sync, readback | Isolated launch screen; explicit archival/reset. Does not recover the OS. |
+| External package copy | Regular local file, 256 MiB cap, free-space reserve, shared operation lock, unique staging/destination | Source and previous copies are preserved. No automatic application. A killed copy can leave inert `.partial` data. |
+| Icon theme archive extraction | Shared complete-directory validation, bounded streaming, CRC check | Publish a complete fresh workspace only. No partial success after extraction failure. This does not validate subsequent icon installation. |
+| Passcode editor archive import | Same directory checks; image file selection; 64 MiB retained byte budget; CRC check | Any selected-file extraction error aborts import. Pixel decoding and system application need their own checks. |
+| Wallpaper archive extraction | Same checks for editor/optimizer and callers of `TendiesExporter.extractSafely` | Does not certify wallpaper database writes, system resets, or backend behavior. |
+| Wallpaper editor `project.json` | Named app-local file only; 2 MiB limit; original/replacement bytes and SHA-256; basic mode bits; free-space check | `prepared → writing → committed`, explicit `reverting → reverted`. Next launch blocks on unfinished operations. Restore verifies both snapshots and refuses a foreign edit. |
+| Draft image assets | UUID names, bounded regular files, write/sync/readback before manifest save | Images referenced by retained snapshots survive cleanup. This is not an independent image-asset transaction journal. |
+| Draft retention | At most 20 completed manifest records retained after a successful save | Any unfinished operation blocks pruning. All remaining image references are decoded before unused assets are removed. A failed cleanup is logged separately from save success. |
+| Draft recovery export | Explicit user request; archive all app-local draft files including hidden journal; verify exported streams | Saved to Documents/RecoveryExports for copying off-device. Includes personal images. Export is not automatically sent anywhere. |
+| Damaged/conflicting draft reset | Verify full export first, then move the old root to ArchivedDrafts | Starts an empty local draft; originals remain. No automatic deletion or system rollback. |
+| Legacy backup deletion in Data Center | Refused because legacy records do not identify unused originals | Protects originals from that UI. Other legacy deletion paths are not certified by this guard. |
+| Reviewed beta candidate | Manual selection of one PR; label plus independent write/maintain/admin approval of current SHA | Read-only build job; pinned commit; approval rechecked afterward. Produces a named artifact, not an automatic public release. |
+| Stable release | Safety/policy tests before build; v* tag reachable from main | Main-branch protection/review rules must be configured by maintainers. A passing build is not device validation. |
+
+## Archive limits
+
+ZIPFoundation 0.9.20 is the existing app dependency. Shared extraction accepts ordinary
+single-disk ZIP (no ZIP64), at most 256 MiB compressed, 128 MiB per file, 512 MiB expanded,
+4096 entries, 32 path components, and 255 UTF-8 bytes per component. Extraction checks
+actual bytes and CRC as they are consumed. It rejects absolute paths, `..`, `.`, empty
+components, backslashes, colons, control characters, symlinks, case/Unicode aliases,
+and file/directory conflicts. Existing nonempty or symlink destinations are rejected.
+macOS metadata is skipped only after full path/budget validation.
+A pre-existing target is never used as a merge destination for untrusted extraction.
+
+These are app resource policies, not universal ZIP interoperability promises. The
+limits intentionally reject some large or unusual packages accepted by older builds.
+They do not validate nested archives or executable/CAML/package semantics, and do not
+bound decoded image pixels merely by bounding encoded image bytes.
+
+## Local transaction details
+
+Production integration is currently **only the wallpaper editor draft manifest**.
+The store has an explicit filename allowlist and is not connected to privileged file
+writers. `.operations/<UUID>` contains `record.json`, `original.bin` when the target
+existed, and `replacement.bin`. Writes are prepared and verified before recording intent
+and changing the target. Restore verifies SHA-256 using CryptoKit (Swift Crypto in Linux
+tests) and compares current bytes with the original/replacement. A conflict leaves the
+file unchanged. An interrupted restore can be retried.
+
+Checksums detect accidental corruption; the metadata is not authenticated against an
+attacker already able to rewrite the application's private storage. Pre-write comparison
+is not an atomic compare-and-swap against arbitrary external writers. The shared lock
+serializes participating operations in this process only. Filesystem/hardware failure
+can still prevent both writing and recovery. No system ownership, ACL, xattr, sandbox
+access, or reboot-survival guarantees should be inferred from this app-local store.
+
+Recovery storage is bounded at 64 MiB and 4096 directory entries; a single manifest is
+limited to 2 MiB. Image storage is bounded at 512 MiB; archives are additionally limited
+as above. Inert `.preparing-*` directories are created before any target change. Retired
+terminal records may leave `.retired-*` directories if deletion fails; these still count
+toward the quota. Neither kind is treated as an unresolved write to the target.
+
+## System operation inventory: not yet covered by transactional recovery
+
+| Surface / source | Changes needing separate validation | Required evidence before claiming safe rollback |
+| --- | --- | --- |
+| `Features/Resolution/ResolutionManager.swift` | Display override preferences and display-stack changes | Exact model/build and schema; original state; recovery that remains reachable with a broken display. |
+| `Features/Fonts/` and font actions in `Core/Files/SwissKnifeManager.swift` | System font data | Matching original bytes/metadata and a demonstrated restore after loss of runtime access. |
+| `Features/Passcode/Core/PasscodeModels.swift` and editor apply paths | Passcode assets via multiple backends | All affected files enumerated, per-build format validation, verified backups and completion/restore tests. |
+| `Features/Wallpapers/Core/` and backend apply/reset paths | PosterBoard collections/databases and media | Consistent multi-file/database snapshot, backend-specific postconditions, tested rollback. Archive validation alone is insufficient. |
+| `Features/IconThemes/IconThemeManager.swift` installation/fixup | Icon installation and later restoration | Verify every affected target and incomplete multi-file state; reopening the app is not independent recovery. |
+| `Features/LockscreenFootnote/` | Lockscreen preference changes | Schema/version checks and conflict-aware restore with demonstrated access. |
+| `Features/WalletCard/` | Artwork and bookkeeping | Existing per-feature backups are not certification; validate complete state and restore without assuming availability. |
+| `Features/FileManager/SantanderView.swift` | Arbitrary user-selected filesystem operations | Path-specific permissions, recoverability, and confirmation. A generic app-local transaction cannot certify arbitrary targets. |
+| `Core/Files/SwissKnifeManager.swift` shared writers and process controls | Privileged writes, ownership changes, respring/process actions | Explicit target/operation contracts and independent safety review. Not altered by this change. |
+| Native/FFI engines and legacy archive paths | Behavior below Swift call sites | Separate review; not covered by the shared archive or app-local transaction tests. |
+
+These legacy system operations have **not** been globally disabled or retrofitted with
+rollback by this change. They remain unverified for this protection layer. There is no
+new capability resolver claiming that backup presence makes them recoverable.
+
+`operation-inventory.json` lists candidate Swift write/copy/delete sites, generated with
+`python3 scripts/audit_file_operations.py`. Its exclusions are explicit. It is a review
+starting point, not proof that every direct/native/indirect write has been found.
+
+## Device acceptance checklist
+
+- Build with Xcode; verify the ordinary UI and recovery UI in Russian/English.
+- Save a draft, edit it, close the app, and restore the preceding version from recovery.
+  Verify the retained images as well as `project.json`.
+- Interrupt each journal phase; retry restore; confirm no pending record is rotated away.
+- Alter the current manifest after saving; restore must report a conflict, not overwrite.
+- Damage a backup; restore must fail. Export and archive/reset must preserve the old data.
+- Fill storage; saves must display an error and retain the prior valid manifest.
+- Import malformed/path-conflicting/oversized packages in each integrated importer.
+  No partial extraction may be reported as a successful package.
+- Verify legacy backup deletion is blocked in Data Center.
+- Try beta admission with a draft, unreviewed head, stale approval and changes-requested
+  review. All must fail. After a successful reviewed build, verify the artifact SHA.
+
+Unit tests exercise local safety behavior and failure injection, not SpringBoard,
+kernel behavior, exploit reliability, or survival of an iOS boot loop.
+
+## Validation in this change
+
+- 45 Swift XCTest cases passed on Linux with Swift 6.2, including interrupted writes
+  and restores, damaged backups, archive traversal/collisions/CRC errors, resource
+  budgets, recovery export, and retention of unfinished records.
+- 9 Python review-policy tests passed.
+- Production safety sources passed type checking with Swift 5 language mode and
+  default MainActor isolation. Changed SwiftUI files passed parser checks.
+- Recovery localization keys, workflow YAML, and diff whitespace were validated.
+- The iOS SDK build and device checklist have not been completed in this Linux
+  environment. The previous GitHub build was cancelled; that is not a successful build.

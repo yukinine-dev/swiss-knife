@@ -132,13 +132,18 @@ final class DataCenterModel: ObservableObject {
 
     func delete(_ item: DataCenterItem) {
         guard !isBusy else { return }
+        // Legacy backup sets do not record whether originals are still needed.
+        guard !item.kind.isBackup else {
+            errorMessage = RecoveryText.text("backupDeletionBlocked")
+            return
+        }
         isBusy = true
         notice = nil
         errorMessage = nil
 
         DispatchQueue.global(qos: .userInitiated).async {
             do {
-                try FileManager.default.removeItem(at: item.url)
+                try OperationGate.shared.run { try FileManager.default.removeItem(at: item.url) }
                 DispatchQueue.main.async {
                     self.isBusy = false
                     self.notice = item.kind.isBackup ? L("Резервная копия удалена.") : L("Файл удалён.")
