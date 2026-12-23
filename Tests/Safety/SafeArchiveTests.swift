@@ -225,4 +225,19 @@ final class SafeArchiveTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: missing.path))
         XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: output.path)[.type] as? FileAttributeType, .typeSymbolicLink)
     }
+
+    func testRecoveryExportUnderAliasedAncestorUsesRelativePaths() throws {
+        let realParent = root.appendingPathComponent("real")
+        let realDraft = realParent.appendingPathComponent("draft")
+        try FileManager.default.createDirectory(at: realDraft.appendingPathComponent("nested"), withIntermediateDirectories: true)
+        let bytes = Data("backup bytes".utf8)
+        try bytes.write(to: realDraft.appendingPathComponent("nested/file"))
+        let alias = root.appendingPathComponent("parentAlias")
+        try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: realParent)
+        let viaAlias = alias.appendingPathComponent("draft")
+        let output = root.appendingPathComponent("aliased-parent.zip")
+        try SafeArchive.exportDirectory(viaAlias, to: output)
+        XCTAssertEqual(try SafeArchive.readFiles(output, include: { _ in true }), ["nested/file": bytes])
+        XCTAssertEqual(try Data(contentsOf: realDraft.appendingPathComponent("nested/file")), bytes)
+    }
 }

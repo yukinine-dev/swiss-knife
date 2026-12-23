@@ -193,6 +193,7 @@ nonisolated enum SafeArchive {
             incomplete = true
             return false
         }) else { throw FileSafetyError.invalidPath }
+        let rootComponents = root.resolvingSymlinksInPath().standardizedFileURL.pathComponents
         var files: [String: ExportFile] = [:]
         var index = ArchivePathIndex()
         var total: UInt64 = 0
@@ -201,8 +202,20 @@ nonisolated enum SafeArchive {
             guard count < budget.count else { throw FileSafetyError.limitExceeded }
             count += 1
             let attributes = try fm.attributesOfItem(atPath: url.path)
-            let directory = attributes[.type] as? FileAttributeType == .typeDirectory
-            let relative = String(url.path.dropFirst(root.path.count + 1))
+            let type = attributes[.type] as? FileAttributeType
+            guard type == .typeDirectory || type == .typeRegular else {
+                throw FileSafetyError.invalidFile
+            }
+            let directory = type == .typeDirectory
+            // macOS may enumerate /var paths using a different spelling from
+            // the /private/var root. Compare resolved components, not lengths
+            // of two unrelated path strings. Never follow a final symlink.
+            let components = url.resolvingSymlinksInPath().standardizedFileURL.pathComponents
+            guard components.count > rootComponents.count,
+                  Array(components.prefix(rootComponents.count)) == rootComponents else {
+                throw FileSafetyError.invalidPath
+            }
+            let relative = components.dropFirst(rootComponents.count).joined(separator: "/")
             let normalized = try index.insert(relative, directory: directory)
             if directory { continue }
             let size = try FileSafety.regularSize(url, limit: budget.entry)

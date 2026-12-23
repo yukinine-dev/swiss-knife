@@ -212,3 +212,5 @@ No supported independent display recovery has been validated. A known preset,
 numerical range, verified local copy, or in-app timeout cannot establish protection
 from an unresponsive display or boot failure. Official Apple recovery guidance is
 provided separately and does not guarantee reversal of a system tweak.
+
+macOS runner validation exposed a path alias issue when enumerating recovery folders under `/var`. Recovery export now derives relative paths using consistently resolved path components and rejects entries outside the verified root or special files. Actual macOS rerun evidence is still required.
