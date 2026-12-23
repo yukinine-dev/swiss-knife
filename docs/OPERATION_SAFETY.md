@@ -135,3 +135,12 @@ recovery is implemented and validated. This applies to every engine, including
 Jailbreak/Root; there is no settings override. Manual restoration of an existing
 valid backup remains available. This gate does not retrofit other system features.
 See [recovery handoff](RECOVERY_HANDOFF_RU.md) for the remaining work and acceptance criteria.
+
+### System recovery protocol foundation (not integrated)
+
+The separate system metadata journal and exact-configuration evidence model are now
+implemented and tested. File storage serializes participating processes and retains
+an uncertainty marker after interrupted writes. The shipped evidence catalog is empty.
+These modules are not connected to system writers, startup recovery or backup cleanup.
+No independent service or system restore implementation is supplied, and display
+admission stays closed. See [protocol and remaining blockers](SYSTEM_RECOVERY_PROTOCOL.md).
