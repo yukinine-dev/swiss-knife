@@ -799,6 +799,23 @@
           }
         }
       }
+    },
+    "displayRecoveryRequired": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Смена разрешения отключена: независимое восстановление пока не проверено. Таймер приложения не сможет выполнить откат, если iOS завершит приложение. Ручное восстановление существующей корректной копии доступно, пока приложение работает."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resolution changes are disabled because independent recovery has not been validated. An app timer cannot roll back changes if iOS terminates the app. Manual restoration of an existing valid backup remains available while the app can run."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

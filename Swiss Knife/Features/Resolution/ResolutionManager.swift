@@ -94,6 +94,7 @@ nonisolated struct ResolutionManifest: Codable {
 
 nonisolated enum ResolutionManagerError: LocalizedError {
     case engineNotStarted
+    case independentRecoveryUnavailable
     case invalidBounds
     case verificationFailed
     case invalidPlist(String)
@@ -102,6 +103,8 @@ nonisolated enum ResolutionManagerError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
+        case .independentRecoveryUnavailable:
+            return RecoveryText.text("displayRecoveryRequired")
         case .engineNotStarted:
             return L("Движок hotd0g не запущен. Откройте экран разрешения ещё раз — соединение будет установлено автоматически.")
         case .invalidBounds:
@@ -223,6 +226,12 @@ nonisolated final class ResolutionManager {
         nativeHeight: Int,
         onLog: (String) -> Void = { _ in }
     ) throws {
+        // Enforce admission at the mutation boundary, before any file access.
+        do {
+            try DisplayChangeAdmission.requireIndependentRecovery()
+        } catch {
+            throw ResolutionManagerError.independentRecoveryUnavailable
+        }
         let size = ResolutionSize(width: width, height: height)
         guard size.isValid else {
             throw ResolutionManagerError.invalidBounds

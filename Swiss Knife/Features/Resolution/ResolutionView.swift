@@ -231,7 +231,7 @@ struct ResolutionView: View {
                     isEmphasized: true
                 )
             }
-            .disabled(!isConnected || targetSize == nil || isBusy)
+            .disabled(!DisplayChangeAdmission.isAvailable || !isConnected || targetSize == nil || isBusy)
 
             Button {
                 showResetConfirmation = true
@@ -248,9 +248,7 @@ struct ResolutionView: View {
         } header: {
             Text(L("Действия"))
         } footer: {
-            if !ResolutionManager.isJailbreakMode {
-                Text(L("Внимание: после смены разрешения возможен чёрный экран. Перед первой записью оригинальный plist целиком сохраняется в приложении; кнопка «Восстановить оригинал системы» вернёт его обратно."))
-            }
+            Text(RecoveryText.text("displayRecoveryRequired"))
         }
     }
 
@@ -318,6 +316,10 @@ struct ResolutionView: View {
     }
 
     private func applyChanges() {
+        guard DisplayChangeAdmission.isAvailable else {
+            alertMessage = RecoveryText.text("displayRecoveryRequired")
+            return
+        }
         guard ensureConnected(), let size = targetSize, !isBusy else { return }
 
         isBusy = true

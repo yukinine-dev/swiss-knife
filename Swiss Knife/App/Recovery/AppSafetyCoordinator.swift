@@ -267,7 +267,7 @@ private nonisolated struct StartupDiagnosticReport: Encodable {
 
 /// Avoids the normal app's localization swizzling and manager initialization.
 /// Recovery resources currently have Russian and English translations.
-enum RecoveryText {
+nonisolated enum RecoveryText {
     static func text(_ key: String) -> String {
         let selected = UserDefaults.standard.string(forKey: "selectedAppLanguage") ?? ""
         let language = selected.isEmpty ? (Locale.preferredLanguages.first ?? "en") : selected

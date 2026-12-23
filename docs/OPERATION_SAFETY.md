@@ -127,3 +127,11 @@ This is conservative: a device with no original override plist cannot apply a
 new override through this path. These checks do not certify display compatibility,
 provide cross-process locking, authenticate legacy backups, or guarantee recovery
 when iOS cannot launch the app. Existing system-service restart behavior is unchanged.
+
+### Display admission
+
+New display overrides are disabled at both UI and manager entry until independent
+recovery is implemented and validated. This applies to every engine, including
+Jailbreak/Root; there is no settings override. Manual restoration of an existing
+valid backup remains available. This gate does not retrofit other system features.
+See [recovery handoff](RECOVERY_HANDOFF_RU.md) for the remaining work and acceptance criteria.
