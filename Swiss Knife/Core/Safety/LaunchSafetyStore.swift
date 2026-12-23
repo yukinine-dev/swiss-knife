@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#else
+import Glibc
+#endif
 
 /// App-local diagnostics only. A healthy app launch says nothing about system tweaks.
 nonisolated struct LaunchSafetyRecord: Codable, Equatable, Sendable {
@@ -18,13 +23,14 @@ nonisolated struct LaunchSafetyRecord: Codable, Equatable, Sendable {
 }
 
 nonisolated enum LaunchSafetyError: Error, LocalizedError {
-    case invalidJournal, unsupportedVersion, verificationFailed
+    case invalidJournal, unsupportedVersion, verificationFailed, changedJournal
 
     var errorDescription: String? {
         switch self {
         case .invalidJournal: return "The startup journal is invalid. The original has been preserved."
         case .unsupportedVersion: return "This startup journal was written by an unsupported version."
         case .verificationFailed: return "The startup journal could not be saved and verified."
+        case .changedJournal: return "The startup journal changed since it was opened. The current record has been preserved."
         }
     }
 }
@@ -37,11 +43,14 @@ nonisolated final class LaunchSafetyStore {
     private let read: Reader
     private let write: Writer
     private(set) var record: LaunchSafetyRecord
+    private var persistedBytes: Data?
 
     init(read: @escaping Reader, write: @escaping Writer) throws {
         self.read = read
         self.write = write
-        if let data = try read() {
+        let previous = try read()
+        self.persistedBytes = previous
+        if let data = previous {
             self.record = try Self.decode(data)
         } else {
             self.record = LaunchSafetyRecord()
@@ -52,10 +61,7 @@ nonisolated final class LaunchSafetyStore {
         try self.init(read: { try Self.readFile(fileURL) }, write: { data in
             try Self.ensureDirectory(fileURL.deletingLastPathComponent())
             // Same-directory atomic replacement. Never use UserDefaults as a write-ahead journal.
-            try data.write(to: fileURL, options: .atomic)
-            let handle = try FileHandle(forWritingTo: fileURL)
-            defer { try? handle.close() }
-            try handle.synchronize()
+            try Self.replaceJournal(data, at: fileURL)
         })
     }
 
@@ -99,11 +105,14 @@ nonisolated final class LaunchSafetyStore {
         var next = candidate
         next.updatedAt = Date()
         let data = try JSONEncoder().encode(next)
+        // A stale store must not overwrite a newer or damaged on-disk journal.
+        guard try read() == persistedBytes else { throw LaunchSafetyError.changedJournal }
         try write(data)
         guard let saved = try read(), saved == data else {
             throw LaunchSafetyError.verificationFailed
         }
         // Do not advance in-memory state when the durable write or readback failed.
+        persistedBytes = data
         record = next
     }
 
@@ -120,17 +129,53 @@ nonisolated final class LaunchSafetyStore {
     }
 
     static func readFile(_ url: URL) throws -> Data? {
-        do {
-            let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
-            guard attributes[.type] as? FileAttributeType == .typeRegular,
-                  let size = attributes[.size] as? NSNumber, size.intValue <= 64 * 1024 else {
-                throw LaunchSafetyError.invalidJournal
-            }
-            return try Data(contentsOf: url)
-        } catch let error as NSError where error.domain == NSCocoaErrorDomain &&
-            (error.code == NSFileNoSuchFileError || error.code == NSFileReadNoSuchFileError) {
-            return nil
+        try readBoundedFile(url, limit: 64 * 1024)
+    }
+
+    /// Check the opened file and limit actual bytes, not just path attributes.
+    /// A dangling symlink or a named pipe is not a missing startup journal.
+    private static func readBoundedFile(_ url: URL, limit: Int) throws -> Data? {
+        guard url.isFileURL else { throw LaunchSafetyError.invalidJournal }
+        let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        if fd < 0 && errno == ENOENT { return nil }
+        guard fd >= 0 else { throw LaunchSafetyError.invalidJournal }
+        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        defer { try? handle.close() }
+        var original = stat()
+        guard fstat(fd, &original) == 0, original.st_mode & S_IFMT == S_IFREG,
+              original.st_nlink == 1, original.st_size >= 0,
+              original.st_size <= Int64(limit) else {
+            throw LaunchSafetyError.invalidJournal
         }
+        var data = Data()
+        while let chunk = try handle.read(upToCount: 64 * 1024), !chunk.isEmpty {
+            guard chunk.count <= limit - data.count else { throw LaunchSafetyError.invalidJournal }
+            data.append(chunk)
+        }
+        var final = stat(), path = stat()
+        guard data.count == Int(original.st_size), fstat(fd, &final) == 0,
+              lstat(url.path, &path) == 0,
+              sameSnapshot(original, final), sameSnapshot(original, path) else {
+            throw LaunchSafetyError.changedJournal
+        }
+        return data
+    }
+
+    private static func sameSnapshot(_ lhs: stat, _ rhs: stat) -> Bool {
+        guard lhs.st_mode & S_IFMT == S_IFREG, rhs.st_mode & S_IFMT == S_IFREG,
+              lhs.st_dev == rhs.st_dev, lhs.st_ino == rhs.st_ino,
+              lhs.st_nlink == rhs.st_nlink, lhs.st_size == rhs.st_size else { return false }
+        #if canImport(Darwin)
+        return lhs.st_mtimespec.tv_sec == rhs.st_mtimespec.tv_sec &&
+            lhs.st_mtimespec.tv_nsec == rhs.st_mtimespec.tv_nsec &&
+            lhs.st_ctimespec.tv_sec == rhs.st_ctimespec.tv_sec &&
+            lhs.st_ctimespec.tv_nsec == rhs.st_ctimespec.tv_nsec
+        #else
+        return lhs.st_mtim.tv_sec == rhs.st_mtim.tv_sec &&
+            lhs.st_mtim.tv_nsec == rhs.st_mtim.tv_nsec &&
+            lhs.st_ctim.tv_sec == rhs.st_ctim.tv_sec &&
+            lhs.st_ctim.tv_nsec == rhs.st_ctim.tv_nsec
+        #endif
     }
 
     private static func ensureDirectory(_ directory: URL) throws {
@@ -142,27 +187,67 @@ nonisolated final class LaunchSafetyStore {
         }
     }
 
+    private static func synchronizeDirectory(_ directory: URL) throws {
+        let fd = open(directory.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard fd >= 0 else { throw LaunchSafetyError.verificationFailed }
+        defer { _ = close(fd) }
+        guard fsync(fd) == 0 else { throw LaunchSafetyError.verificationFailed }
+    }
+
+    private static func replaceJournal(_ data: Data, at fileURL: URL) throws {
+        try data.write(to: fileURL, options: .atomic)
+        let fd = open(fileURL.path, O_WRONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        guard fd >= 0 else { throw LaunchSafetyError.verificationFailed }
+        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        defer { try? handle.close() }
+        var attributes = stat()
+        guard fstat(fd, &attributes) == 0, attributes.st_mode & S_IFMT == S_IFREG,
+              attributes.st_nlink == 1 else { throw LaunchSafetyError.verificationFailed }
+        try handle.synchronize()
+        try synchronizeDirectory(fileURL.deletingLastPathComponent())
+        guard try readFile(fileURL) == data else { throw LaunchSafetyError.verificationFailed }
+    }
+
     /// Explicit user action only; preserves the old bytes before replacing the journal.
     /// Does not reset preferences, delete backups, or claim to undo system changes.
-    static func archiveAndReset(fileURL: URL) throws -> LaunchSafetyStore {
+    static func archiveAndReset(fileURL: URL, checkpoint: (URL) throws -> Void = { _ in }) throws -> LaunchSafetyStore {
         let fm = FileManager.default
-        try ensureDirectory(fileURL.deletingLastPathComponent())
-        if fm.fileExists(atPath: fileURL.path) {
-            let attributes = try fm.attributesOfItem(atPath: fileURL.path)
-            guard attributes[.type] as? FileAttributeType == .typeRegular,
-                  let size = attributes[.size] as? NSNumber, size.intValue <= 1024 * 1024 else {
-                throw LaunchSafetyError.invalidJournal
+        let parent = fileURL.deletingLastPathComponent()
+        try ensureDirectory(parent)
+        let archiveLimit = 1024 * 1024
+        let original = try readBoundedFile(fileURL, limit: archiveLimit)
+        if let original {
+            let id = UUID().uuidString
+            let staging = parent.appendingPathComponent(".startup-\(id).partial")
+            let archive = parent.appendingPathComponent("startup-\(id).previous.json")
+            // Exclusive private staging file; never truncate an existing path.
+            let fd = open(staging.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
+            guard fd >= 0 else { throw LaunchSafetyError.verificationFailed }
+            defer { try? fm.removeItem(at: staging) }
+            let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+            defer { try? handle.close() }
+            try handle.write(contentsOf: original)
+            try handle.synchronize()
+            try handle.close()
+            try checkpoint(staging)
+            guard try readBoundedFile(staging, limit: archiveLimit) == original,
+                  try readBoundedFile(fileURL, limit: archiveLimit) == original else {
+                throw LaunchSafetyError.verificationFailed
             }
-            let archive = fileURL.deletingLastPathComponent()
-                .appendingPathComponent("startup-\(UUID().uuidString).previous.json")
-            // Copy first: failure leaves the live journal untouched.
-            try fm.copyItem(at: fileURL, to: archive)
+            // Publish only the verified backup; sync its directory before reset.
+            try fm.moveItem(at: staging, to: archive)
+            try synchronizeDirectory(parent)
+            guard try readBoundedFile(archive, limit: archiveLimit) == original else {
+                throw LaunchSafetyError.verificationFailed
+            }
+        }
+        guard try readBoundedFile(fileURL, limit: archiveLimit) == original else {
+            throw LaunchSafetyError.changedJournal
         }
         var reset = LaunchSafetyRecord()
         reset.recoveryRequested = true
         let data = try JSONEncoder().encode(reset)
-        try data.write(to: fileURL, options: .atomic)
-        guard try readFile(fileURL) == data else { throw LaunchSafetyError.verificationFailed }
+        try replaceJournal(data, at: fileURL)
         return try LaunchSafetyStore(fileURL: fileURL)
     }
 }

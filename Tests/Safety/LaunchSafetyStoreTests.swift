@@ -159,4 +159,63 @@ final class LaunchSafetyStoreTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: real.appendingPathComponent("startup.json").path))
     }
 
+
+    func testStaleStoreCannotOverwriteNewSession() throws {
+        let first = try LaunchSafetyStore(fileURL: journal)
+        let stale = try LaunchSafetyStore(fileURL: journal)
+        try first.beginSession()
+        let current = try Data(contentsOf: journal)
+        XCTAssertThrowsError(try stale.beginSession())
+        XCTAssertEqual(try Data(contentsOf: journal), current)
+        XCTAssertEqual(stale.record.phase, .idle)
+    }
+
+    func testLoadedStoreCannotOverwriteDamagedJournal() throws {
+        let store = try LaunchSafetyStore(fileURL: journal)
+        try store.beginSession()
+        let damaged = Data("damaged newer journal".utf8)
+        try damaged.write(to: journal, options: .atomic)
+        XCTAssertThrowsError(try store.confirmStartup())
+        XCTAssertEqual(try Data(contentsOf: journal), damaged)
+        XCTAssertEqual(store.record.phase, .starting)
+    }
+
+    func testDanglingJournalLinkIsNotTreatedAsFreshInstallOrReset() throws {
+        let missing = directory.appendingPathComponent("missing.json")
+        try FileManager.default.createSymbolicLink(at: journal, withDestinationURL: missing)
+        XCTAssertThrowsError(try LaunchSafetyStore(fileURL: journal))
+        XCTAssertThrowsError(try LaunchSafetyStore.archiveAndReset(fileURL: journal))
+        XCTAssertEqual(try FileManager.default.destinationOfSymbolicLink(atPath: journal.path), missing.path)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: missing.path))
+    }
+
+    func testArchiveCorruptionDoesNotResetOriginal() throws {
+        let original = Data("damaged data".utf8)
+        try original.write(to: journal)
+        XCTAssertThrowsError(try LaunchSafetyStore.archiveAndReset(fileURL: journal, checkpoint: { staging in
+            try Data(repeating: 0, count: original.count).write(to: staging)
+        }))
+        XCTAssertEqual(try Data(contentsOf: journal), original)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), ["startup.json"])
+    }
+
+    func testJournalEditDuringArchiveDoesNotOverwriteNewData() throws {
+        try Data("damaged original".utf8).write(to: journal)
+        let newer = Data("newer damaged data".utf8)
+        XCTAssertThrowsError(try LaunchSafetyStore.archiveAndReset(fileURL: journal, checkpoint: { _ in
+            try newer.write(to: self.journal, options: .atomic)
+        }))
+        XCTAssertEqual(try Data(contentsOf: journal), newer)
+    }
+
+    func testOversizedCorruptJournalCanBeArchivedWithoutParsing() throws {
+        let original = Data(repeating: 65, count: 65537)
+        try original.write(to: journal)
+        XCTAssertThrowsError(try LaunchSafetyStore(fileURL: journal))
+        let reset = try LaunchSafetyStore.archiveAndReset(fileURL: journal)
+        let archive = try XCTUnwrap(FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+            .first { $0.lastPathComponent.hasSuffix(".previous.json") })
+        XCTAssertEqual(try Data(contentsOf: archive), original)
+        XCTAssertTrue(reset.record.needsRecovery)
+    }
 }
