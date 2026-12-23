@@ -974,7 +974,7 @@ struct ContentView: View {
             NavigationLink { ResolutionView(mgr: mgr) } label: {
                 ActionRowLabel(
                     title: "Безопасность дисплея",
-                    subtitle: "Только диагностика и экспорт локальной копии",
+                    subtitle: "Предпросмотр, диагностика и экспорт без системных изменений",
                     systemImage: "lock.shield", tint: .teal
                 )
             }

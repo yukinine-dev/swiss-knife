@@ -36,6 +36,20 @@ class DisplayReadOnlyPolicyTests(unittest.TestCase):
         self.assertIn("backupForExport()", view)
         self.assertIn("backupInspection", view)
 
+    def test_preview_keeps_candidate_local_and_does_not_apply_to_system(self):
+        view = (ROOT / "Swiss Knife/Features/Resolution/ResolutionView.swift").read_text()
+        self.assertIn("@State private var widthText", view)
+        self.assertIn("@State private var heightText", view)
+        self.assertIn("DisplayPreviewDimensions(widthText:", view)
+        self.assertIn("displayPreviewSystemApplyBlocked", view)
+        for forbidden in ("UserDefaults.standard.set", ".write(to:", ".applyChanges(", "UIApplication.shared", ".nativeBounds ="):
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden, view)
+        geometry = (ROOT / "Swiss Knife/Core/Safety/DisplayPreviewDimensions.swift").read_text()
+        for forbidden in ("UIKit", "UIScreen", "FileManager", "UserDefaults", "ResolutionManager"):
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden, geometry)
+
     def test_admission_has_no_configuration_override(self):
         admission = (ROOT / "Swiss Knife/Core/Safety/DisplayChangeAdmission.swift").read_text()
         self.assertIn("static var isAvailable: Bool { false }", admission)

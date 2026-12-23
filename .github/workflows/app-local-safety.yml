@@ -34,5 +34,8 @@ jobs:
       - name: Test app-local safety core against locked dependencies
         run: swift test --disable-automatic-resolution
 
+      - name: Check display view syntax (parse only)
+        run: swiftc -frontend -parse 'Swiss Knife/Features/Resolution/ResolutionView.swift'
+
       - name: Test review policy
         run: python3 -m unittest discover -s Tests/Policy -v

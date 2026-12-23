@@ -214,3 +214,16 @@ from an unresponsive display or boot failure. Official Apple recovery guidance i
 provided separately and does not guarantee reversal of a system tweak.
 
 macOS runner validation exposed a path alias issue when enumerating recovery folders under `/var`. Recovery export now derives relative paths using consistently resolved path components and rejects entries outside the verified root or special files. Actual macOS rerun evidence is still required.
+
+### App-local display preview
+
+Display now provides a schematic comparison of currently reported dimensions and
+an independently editable candidate. The candidate is ephemeral view state;
+selecting a preset or resetting the drawing changes no device/system setting and
+does not authorize restoration. Bounded geometry computes a vector drawing within
+the actual view, never an image buffer at the chosen dimensions. Invalid numeric
+input yields no candidate. The illustration is deliberately not a reconstruction
+of the iOS home screen and its input limits are not compatibility limits. The
+read-only admission policy, local-backup export and system-operation block remain
+unchanged. Swift unit tests cover bounded geometry and invalid inputs; source
+policy tests guard against accidentally connecting the preview to a system writer.

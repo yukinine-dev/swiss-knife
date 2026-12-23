@@ -75,7 +75,7 @@ Swiss Knife is structured into several robust architectural layers:
 
 ### 2. Passcode Editor & Theme Engine (`Features/Passcode/`)
 - **Interactive Button Studio**: Fully renders individual passcode buttons (`1`-`9`, `0`, delete, cancel) with custom zoom, rotation, stretching (`stretchX`/`stretchY`), and offset controls (`verticalBlockSpacing`, `horizontalBlockSpacing`).
-- **Read-only Display Safety**: Displays currently reported dimensions and allows inspection/export of an unverified local display backup. Custom system resolution writes, restoration and display restarts are disabled until independent recovery is validated.
+- **Read-only Display Safety**: Shows a local schematic comparison of current and proposed dimensions, and allows inspection/export of an unverified local display backup. Custom system resolution writes, restoration and display restarts are disabled until independent recovery is validated.
 - **TelephonyUI Integration**: Automatically scans and extracts button assets from system TelephonyUI directories (`/System/Library/PrivateFrameworks/TelephonyUI.framework`), assembling custom `.passthm` archives or deploying directly.
 
 ### 3. Wallpaper & Media Engine (`Features/Wallpapers/`)
