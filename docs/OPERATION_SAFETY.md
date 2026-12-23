@@ -144,3 +144,25 @@ an uncertainty marker after interrupted writes. The shipped evidence catalog is 
 These modules are not connected to system writers, startup recovery or backup cleanup.
 No independent service or system restore implementation is supplied, and display
 admission stays closed. See [protocol and remaining blockers](SYSTEM_RECOVERY_PROTOCOL.md).
+
+### Package copy and archive path hardening
+
+External copies open the selected file without following its final symlink and inspect
+the opened descriptor; a substituted FIFO cannot block the importer. Staging uses
+exclusive private creation. Before publishing, the importer synchronizes the staged
+file, rereads its bytes with a bounded SHA-256 comparison, and refuses a changed source
+identity, size or modification/change timestamp. A failed verification discards only
+its temporary copy; earlier imports and the source are not modified by the importer.
+
+Archive validation also rejects inconsistent case or Unicode spelling of directory
+prefixes, including implicit parent directories and later explicit directory entries.
+This prevents the same package from creating different directory layouts across
+case-sensitive and case-insensitive filesystems. It still permits consistently spelled
+shared directories and rejects the whole archive before extraction on ambiguity.
+
+The copy checks are for ordinary app-local import and accidental corruption, not an
+authenticated snapshot of hostile external storage. They do not prove package origin,
+validate the meaning of its contents, or certify any subsequent system-level tweak.
+The new regression cases cover changed sources, staging corruption, interrupted copies,
+and ambiguous ancestor paths. Swift/Xcode execution was not available in the editing
+environment; these additions require an actual test run before release.

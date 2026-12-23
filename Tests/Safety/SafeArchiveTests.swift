@@ -123,4 +123,37 @@ final class SafeArchiveTests: XCTestCase {
         XCTAssertThrowsError(try SafeArchive.validate(bad))
     }
 
+    func testImplicitDirectoryAliasesAreRejectedInBothOrders() throws {
+        for pair in [("Folder/a.txt", "folder/b.txt"), ("é/a.txt", "e\u{301}/b.txt")] {
+            for ordered in [pair, (pair.1, pair.0)] {
+                var index = ArchivePathIndex()
+                _ = try index.insert(ordered.0, directory: false)
+                XCTAssertThrowsError(try index.insert(ordered.1, directory: false))
+            }
+        }
+        for pair in [("Folder/a.txt", "folder/b.txt"), ("folder/a.txt", "Folder/b.txt")] {
+            let url = try archive([(pair.0, Data([1]), .file), (pair.1, Data([2]), .file)])
+            let destination = root.appendingPathComponent(UUID().uuidString)
+            XCTAssertThrowsError(try SafeArchive.extract(url, to: destination))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
+        }
+    }
+
+    func testExplicitAndImplicitDirectorySpellingsMustMatch() throws {
+        var index = ArchivePathIndex()
+        XCTAssertEqual(try index.insert("Folder/a.txt", directory: false), "Folder/a.txt")
+        XCTAssertThrowsError(try index.insert("folder/", directory: true))
+
+        var explicit = ArchivePathIndex()
+        XCTAssertEqual(try explicit.insert("Folder/", directory: true), "Folder")
+        XCTAssertThrowsError(try explicit.insert("folder/a.txt", directory: false))
+
+        let url = try archive([("Folder/a.txt", Data([1]), .file),
+                               ("Folder/", Data(), .directory),
+                               ("Folder/b.txt", Data([2]), .file)])
+        let destination = root.appendingPathComponent("shared")
+        try SafeArchive.extract(url, to: destination)
+        XCTAssertEqual(try Data(contentsOf: destination.appendingPathComponent("Folder/a.txt")), Data([1]))
+        XCTAssertEqual(try Data(contentsOf: destination.appendingPathComponent("Folder/b.txt")), Data([2]))
+    }
 }

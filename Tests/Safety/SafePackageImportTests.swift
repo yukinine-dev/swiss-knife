@@ -84,4 +84,42 @@ final class SafePackageImportTests: XCTestCase {
         XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: real.path).isEmpty)
     }
 
+    func testSameLengthSourceReplacementDoesNotPublishPackage() throws {
+        let source = directory.appendingPathComponent("theme.passthm")
+        let original = Data([1, 2, 3])
+        let replacement = Data([4, 5, 6])
+        try original.write(to: source)
+        XCTAssertThrowsError(try SafePackageImport.copy(from: source, to: documents) { _ in
+            try replacement.write(to: source, options: .atomic)
+        })
+        XCTAssertEqual(try Data(contentsOf: source), replacement)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: documents.path), [])
+    }
+
+    func testSameLengthStagingCorruptionDoesNotPublishPackage() throws {
+        let source = directory.appendingPathComponent("theme.tendies")
+        let original = Data([1, 2, 3])
+        try original.write(to: source)
+        XCTAssertThrowsError(try SafePackageImport.copy(from: source, to: documents) { staging in
+            let file = try FileHandle(forWritingTo: staging)
+            defer { try? file.close() }
+            try file.write(contentsOf: Data([99]))
+            try file.synchronize()
+        })
+        XCTAssertEqual(try Data(contentsOf: source), original)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: documents.path), [])
+    }
+
+    func testInjectedCopyInterruptionKeepsEarlierPackage() throws {
+        let source = directory.appendingPathComponent("theme.tendies")
+        let original = Data([1, 2, 3])
+        try original.write(to: source)
+        let earlier = try SafePackageImport.copy(from: source, to: documents)
+        XCTAssertThrowsError(try SafePackageImport.copy(from: source, to: documents) { _ in
+            throw PackageImportError.incompleteCopy
+        })
+        XCTAssertEqual(try Data(contentsOf: source), original)
+        XCTAssertEqual(try Data(contentsOf: earlier), original)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: documents.path), [earlier.lastPathComponent])
+    }
 }

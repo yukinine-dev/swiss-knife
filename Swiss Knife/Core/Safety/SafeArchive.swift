@@ -10,18 +10,27 @@ nonisolated struct ArchiveBudget: Sendable {
 
 nonisolated struct ArchivePathIndex {
     private var paths: [String: Bool] = [:]
-    private var directories = Set<String>()
+    // Includes implicit directories, not just directory entries. Store the raw
+    // spelling as bytes because Swift String equality ignores canonical Unicode differences.
+    private var directorySpellings: [String: [UInt8]] = [:]
 
     mutating func insert(_ raw: String, directory: Bool) throws -> String {
         let rawPath = directory && raw.hasSuffix("/") ? String(raw.dropLast()) : raw
         let path = try FileSafety.relativePath(rawPath)
         let key = FileSafety.identity(path)
-        guard paths[key] == nil, directory || !directories.contains(key) else { throw FileSafetyError.invalidPath }
+        guard paths[key] == nil, directory || directorySpellings[key] == nil else {
+            throw FileSafetyError.invalidPath
+        }
         let parts = key.split(separator: "/")
-        for depth in 1..<parts.count {
+        let rawParts = rawPath.split(separator: "/")
+        for depth in 1...parts.count where depth < parts.count || directory {
             let parent = parts.prefix(depth).joined(separator: "/")
+            let spelling = Array(rawParts.prefix(depth).joined(separator: "/").utf8)
             guard paths[parent] != false else { throw FileSafetyError.invalidPath }
-            directories.insert(parent)
+            if let previous = directorySpellings[parent], previous != spelling {
+                throw FileSafetyError.invalidPath
+            }
+            directorySpellings[parent] = spelling
         }
         paths[key] = directory
         return path
