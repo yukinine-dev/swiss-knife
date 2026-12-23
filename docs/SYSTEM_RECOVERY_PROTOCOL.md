@@ -14,7 +14,7 @@ must have passed, including unavailable recovery service, reboot and concurrent 
 Duplicate matching rows fail closed. Engine support ranges never match a specific row.
 Passing synthetic unit tests does not populate this catalog. A complete row is only
 a prerequisite: it does not attest the currently running recovery service or open
-`DisplayChangeAdmission`, which still unconditionally rejects new resolution changes.
+`DisplayChangeAdmission`, which unconditionally rejects resolution changes, legacy system restore, display restart, and system override inspection. The display feature now has no system mutation implementation; only local diagnostic export is available.
 
 ## Separate system-operation journal
 

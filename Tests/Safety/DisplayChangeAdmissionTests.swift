@@ -2,15 +2,23 @@ import XCTest
 @testable import AppSafetyCore
 
 final class DisplayChangeAdmissionTests: XCTestCase {
-    func testUnvalidatedDisplayChangeCannotReachMutation() {
-        var mutated = false
+    func testEveryUnvalidatedDisplayOperationCannotReachSystemAccess() {
         XCTAssertFalse(DisplayChangeAdmission.isAvailable)
-        XCTAssertThrowsError(try {
-            try DisplayChangeAdmission.requireIndependentRecovery()
-            mutated = true
-        }()) { error in
-            XCTAssertEqual(error as? DisplayChangeAdmission.Failure, .independentRecoveryUnavailable)
+        for operation in DisplayChangeAdmission.Operation.allCases {
+            var reachedSystem = false
+            XCTAssertThrowsError(try {
+                try DisplayChangeAdmission.requireIndependentRecovery(operation)
+                reachedSystem = true
+            }()) { error in
+                XCTAssertEqual(error as? DisplayChangeAdmission.Failure, .independentRecoveryUnavailable)
+            }
+            XCTAssertFalse(reachedSystem, "\(operation) must remain closed")
         }
-        XCTAssertFalse(mutated)
+    }
+
+    func testDefaultAdmissionCannotBeBypassedByRetry() {
+        for _ in 0..<3 {
+            XCTAssertThrowsError(try DisplayChangeAdmission.requireIndependentRecovery())
+        }
     }
 }

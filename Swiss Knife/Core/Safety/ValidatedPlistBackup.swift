@@ -1,21 +1,52 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#else
+import Glibc
+#endif
 
 /// Conservative backup handling: absence is an error, never permission to delete.
 nonisolated enum ValidatedPlistBackup {
-    enum Failure: Error { case notDictionary, verificationFailed }
+    enum Failure: Error { case notDictionary, verificationFailed, readFailed, sizeLimit }
+    enum Inspection: Equatable { case missing, invalid, unverifiedDictionary }
+    static let maximumBytes = 1024 * 1024
 
     static func dictionary(_ data: Data) throws -> [String: Any] {
+        guard !data.isEmpty, data.count <= maximumBytes else { throw Failure.sizeLimit }
         let value = try PropertyListSerialization.propertyList(from: data, options: [], format: nil)
         guard let dictionary = value as? [String: Any] else { throw Failure.notDictionary }
         return dictionary
     }
 
-    static func read(_ url: URL) throws -> Data {
-        let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
-        guard attributes[.type] as? FileAttributeType == .typeRegular else {
-            throw Failure.notDictionary
+    /// A valid dictionary is evidence of format only, never permission to restore.
+    static func inspect(_ url: URL) -> Inspection {
+        guard url.isFileURL else { return .invalid }
+        var attributes = stat()
+        if lstat(url.path, &attributes) != 0 {
+            return errno == ENOENT ? .missing : .invalid
         }
-        let data = try Data(contentsOf: url)
+        return (try? read(url)) == nil ? .invalid : .unverifiedDictionary
+    }
+
+    /// Bounded read of local data without following a final symlink or blocking
+    /// on a substituted FIFO. No system restoration is implemented here.
+    static func read(_ url: URL) throws -> Data {
+        guard url.isFileURL else { throw Failure.readFailed }
+        let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
+        guard fd >= 0 else { throw Failure.readFailed }
+        let input = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        defer { try? input.close() }
+        var attributes = stat()
+        guard fstat(fd, &attributes) == 0, attributes.st_mode & S_IFMT == S_IFREG,
+              attributes.st_size > 0 else { throw Failure.notDictionary }
+        guard attributes.st_size <= Int64(maximumBytes) else { throw Failure.sizeLimit }
+        let expected = Int(attributes.st_size)
+        var data = Data()
+        while let chunk = try input.read(upToCount: 64 * 1024), !chunk.isEmpty {
+            guard chunk.count <= expected - data.count else { throw Failure.verificationFailed }
+            data.append(chunk)
+        }
+        guard data.count == expected else { throw Failure.verificationFailed }
         _ = try dictionary(data)
         return data
     }

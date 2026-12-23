@@ -116,7 +116,7 @@ kernel behavior, exploit reliability, or survival of an iOS boot loop.
 
 ### Display backup hardening
 
-Custom Display now requires a readable dictionary plist before applying changes.
+Earlier Custom Display backup handling required a readable dictionary plist before applying changes. In the current read-only revision, no display change is permitted.
 Missing, malformed, empty, or symlink backup files cannot authorize a restore;
 legacy empty absence markers are deliberately rejected. No missing-backup path
 removes the live plist. Newly captured backups are synchronized and read back,
@@ -126,14 +126,16 @@ are not retried as truncating writes. Manifest dates use matching ISO 8601 codec
 This is conservative: a device with no original override plist cannot apply a
 new override through this path. These checks do not certify display compatibility,
 provide cross-process locking, authenticate legacy backups, or guarantee recovery
-when iOS cannot launch the app. Existing system-service restart behavior is unchanged.
+when iOS cannot launch the app. The historical system-service restart behavior is no longer available from the display feature.
 
 ### Display admission
 
-New display overrides are disabled at both UI and manager entry until independent
-recovery is implemented and validated. This applies to every engine, including
-Jailbreak/Root; there is no settings override. Manual restoration of an existing
-valid backup remains available. This gate does not retrofit other system features.
+Custom Display is read-only. New overrides, unverified system-backup restoration,
+system-setting access and display-service restarts are disabled in this feature.
+This applies regardless of engine or configuration; there is no settings override.
+The local backup may be inspected and exported only as unverified diagnostic data.
+A readable plist does not prove safe restoration. This does not retrofit other
+system features or make arbitrary file-manager operations safe.
 See [recovery handoff](RECOVERY_HANDOFF_RU.md) for the remaining work and acceptance criteria.
 
 ### System recovery protocol foundation (not integrated)
@@ -195,3 +197,18 @@ export, ambiguous recovery directories, destination symlinks, lock coverage, edi
 missing original evidence, prior damaged snapshots and legacy compatibility.
 The previous Linux run 51375951289 passed 83 Swift and 9 policy tests on 2066ec1.
 Results of these additional tests must be confirmed on the new commit.
+
+### Read-only display safety boundary
+
+The feature's system writer, restore path, cache updates and restart implementation
+have been removed from the shipped Display manager. Compatibility entry points
+fail closed or log a refusal; the view has no apply/reset controls and is available
+without an engine. The on-device dimensions are labelled as currently reported,
+not proof of the original/native setting. Local backup inspection is size-bounded
+and refuses symlinks, special files, malformed or oversized dictionaries. Export
+preserves the unverified local bytes for the user without authorizing restoration.
+
+No supported independent display recovery has been validated. A known preset,
+numerical range, verified local copy, or in-app timeout cannot establish protection
+from an unresponsive display or boot failure. Official Apple recovery guidance is
+provided separately and does not guarantee reversal of a system tweak.

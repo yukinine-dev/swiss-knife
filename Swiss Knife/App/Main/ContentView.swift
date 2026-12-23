@@ -334,9 +334,8 @@ struct ContentView: View {
                         wallpaperSection
                     }
 
-                    if selectedExploit?.supports(.resolution, sandboxReady: mgr.sbxready) == true {
-                        resolutionSection
-                    }
+                    // Display safety diagnostics need no engine or elevated access.
+                    resolutionSection
 
                     if selectedExploit?.supports(.lockscreenFootnote, sandboxReady: mgr.sbxready) == true {
                         lockscreenFootnoteSection
@@ -968,16 +967,15 @@ struct ContentView: View {
     }
 
     private var resolutionSection: some View {
-        let isJailbreakResolution = selectedExploit == .jailbreak
-        return Section(header: CustomSectionHeader(
-            title: isJailbreakResolution ? "Кастомное разрешение" : "Разрешение экрана",
-            icon: "rectangle.dashed"
+        Section(header: CustomSectionHeader(
+            title: "Разрешение экрана",
+            icon: "lock.shield"
         )) {
             NavigationLink { ResolutionView(mgr: mgr) } label: {
                 ActionRowLabel(
-                    title: isJailbreakResolution ? "Кастомное разрешение" : "Настройка разрешения",
-                    subtitle: "Пресеты дисплеев и ручной ввод ширины и высоты",
-                    systemImage: "rectangle.dashed", tint: .teal
+                    title: "Безопасность дисплея",
+                    subtitle: "Только диагностика и экспорт локальной копии",
+                    systemImage: "lock.shield", tint: .teal
                 )
             }
         }

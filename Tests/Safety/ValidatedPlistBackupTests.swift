@@ -59,4 +59,32 @@ final class ValidatedPlistBackupTests: XCTestCase {
         let decoded = try ValidatedPlistBackup.decodeManifest(Record.self, from: encoder.encode(record))
         XCTAssertEqual(decoded.lastApplied, record.lastApplied)
     }
+    func testInspectionDistinguishesAbsenceInvalidAndUnverifiedFormat() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let backup = root.appendingPathComponent("backup")
+        XCTAssertEqual(ValidatedPlistBackup.inspect(backup), .missing)
+        try Data("invalid".utf8).write(to: backup)
+        XCTAssertEqual(ValidatedPlistBackup.inspect(backup), .invalid)
+        let bytes = try PropertyListSerialization.data(fromPropertyList: ["key": 1], format: .binary, options: 0)
+        try bytes.write(to: backup)
+        XCTAssertEqual(ValidatedPlistBackup.inspect(backup), .unverifiedDictionary)
+        XCTAssertEqual(try ValidatedPlistBackup.read(backup), bytes)
+        XCTAssertFalse(DisplayChangeAdmission.isAvailable)
+    }
+
+    func testOversizedOrLinkedBackupIsNotExportable() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let large = root.appendingPathComponent("large")
+        try Data(repeating: 0, count: ValidatedPlistBackup.maximumBytes + 1).write(to: large)
+        XCTAssertThrowsError(try ValidatedPlistBackup.read(large))
+        XCTAssertEqual(ValidatedPlistBackup.inspect(large), .invalid)
+        let linked = root.appendingPathComponent("linked")
+        try FileManager.default.createSymbolicLink(at: linked, withDestinationURL: large)
+        XCTAssertThrowsError(try ValidatedPlistBackup.read(linked))
+        XCTAssertEqual(ValidatedPlistBackup.inspect(linked), .invalid)
+    }
 }

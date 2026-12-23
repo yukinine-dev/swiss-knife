@@ -75,7 +75,7 @@ Swiss Knife is structured into several robust architectural layers:
 
 ### 2. Passcode Editor & Theme Engine (`Features/Passcode/`)
 - **Interactive Button Studio**: Fully renders individual passcode buttons (`1`-`9`, `0`, delete, cancel) with custom zoom, rotation, stretching (`stretchX`/`stretchY`), and offset controls (`verticalBlockSpacing`, `horizontalBlockSpacing`).
-- **Custom Resolution & Preview Badge**: Supports live saved/persistent custom resolutions (with manual width/height inputs and offset steppers) and displays a localized badge (`"Custom"` / `«Кастом»`).
+- **Read-only Display Safety**: Displays currently reported dimensions and allows inspection/export of an unverified local display backup. Custom system resolution writes, restoration and display restarts are disabled until independent recovery is validated.
 - **TelephonyUI Integration**: Automatically scans and extracts button assets from system TelephonyUI directories (`/System/Library/PrivateFrameworks/TelephonyUI.framework`), assembling custom `.passthm` archives or deploying directly.
 
 ### 3. Wallpaper & Media Engine (`Features/Wallpapers/`)
@@ -127,8 +127,8 @@ Swiss Knife is structured into several robust architectural layers:
 - [leminlimez](https://github.com/leminlimez) — Cowabunga-explore-repo icon themes catalogue.
 
 ### Resolution Feature References & Credits
-- [Jond-ie/ResSet27](https://github.com/Jond-ie/ResSet27) — reference implementation and inspiration for the screen resolution override, persistence and restore logic.
-- [sourcelocation/ResSet16](https://github.com/sourcelocation/ResSet16) — original custom resolution plist write and daemon restart approach used as the basis for the jailbreak/Root resolution flow.
+- [Jond-ie/ResSet27](https://github.com/Jond-ie/ResSet27) — historical inspiration for the display feature (system writes are disabled in this revision).
+- [sourcelocation/ResSet16](https://github.com/sourcelocation/ResSet16) — historical display feature reference (no restart or system write is available in this revision).
 
 ### Special Thanks
 - [mapix3](https://github.com/mapix3) — huge thanks for helping implement the depth effect for wallpapers on iOS 27.

@@ -806,13 +806,200 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Смена разрешения отключена: независимое восстановление пока не проверено. Таймер приложения не сможет выполнить откат, если iOS завершит приложение. Ручное восстановление существующей корректной копии доступно, пока приложение работает."
+            "value": "Изменение разрешения, восстановление системных настроек и перезапуск дисплея отключены. Независимое восстановление при чёрном экране, закрытом приложении и перезагрузке устройства пока не подтверждено."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resolution changes are disabled because independent recovery has not been validated. An app timer cannot roll back changes if iOS terminates the app. Manual restoration of an existing valid backup remains available while the app can run."
+            "value": "Changing resolution, restoring system settings, and restarting the display are disabled. Independent recovery with a black screen, terminated app, or device restart has not been validated."
+          }
+        }
+      }
+    },
+    "displayReadOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Безопасный режим дисплея"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read-only display safety mode"
+          }
+        }
+      }
+    },
+    "displayPresetNotProof": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Даже допустимый размер и совпадение с пресетом не доказывают совместимость с вашим устройством и версией iOS."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Even an in-range size or matching preset does not prove compatibility with your device and iOS build."
+          }
+        }
+      }
+    },
+    "displayReportedSize": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Размер, сообщаемый сейчас"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Currently reported dimensions"
+          }
+        }
+      }
+    },
+    "displayBackupTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Локальная копия"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local backup"
+          }
+        }
+      }
+    },
+    "displayBackupMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Локальная копия не найдена."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No local backup found."
+          }
+        }
+      }
+    },
+    "displayBackupInvalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Локальная копия не читается или имеет неподдерживаемый формат. Она не изменена."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The local backup is unreadable or has an unsupported format. It has not been changed."
+          }
+        }
+      }
+    },
+    "displayBackupUnverified": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копия читается как plist-словарь. Это подтверждает только формат, не происхождение или безопасное восстановление."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup can be read as a plist dictionary. This verifies format only, not provenance or safe restoration."
+          }
+        }
+      }
+    },
+    "displayBackupWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт не меняет систему и не разрешает восстановление. Копия может содержать настройки устройства; храните её в защищённом месте."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export does not modify the system or authorize restoration. The copy may contain device settings; store it somewhere protected."
+          }
+        }
+      }
+    },
+    "displayExportBackup": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспортировать непроверенную копию"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export unverified backup"
+          }
+        }
+      }
+    },
+    "displayRefreshBackup": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновить статус копии"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh backup status"
+          }
+        }
+      }
+    },
+    "displayBlackScreenHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если экран уже не отвечает, приложение может быть недоступно. Принудительная перезагрузка по инструкции Apple не гарантирует отмену системного твика. Если она не помогает, обратитесь в службу поддержки; не экспериментируйте на основном устройстве."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the screen is already unresponsive, the app may be unavailable. Apple's force-restart guidance does not guarantee reversal of a system tweak. If it does not help, contact support rather than experimenting on a primary device."
           }
         }
       }
