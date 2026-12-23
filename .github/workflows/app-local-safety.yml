@@ -12,8 +12,13 @@ permissions:
 
 jobs:
   safety:
-    name: Swift safety and release-policy tests (Linux)
-    runs-on: ubuntu-24.04
+    name: Swift safety and release-policy tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # Keep Linux as an independent check even when macOS capacity is limited.
+        os: [ubuntu-24.04, macos-26-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
       - name: Checkout

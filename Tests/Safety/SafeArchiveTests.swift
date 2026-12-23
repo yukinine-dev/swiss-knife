@@ -156,4 +156,73 @@ final class SafeArchiveTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: destination.appendingPathComponent("Folder/a.txt")), Data([1]))
         XCTAssertEqual(try Data(contentsOf: destination.appendingPathComponent("Folder/b.txt")), Data([2]))
     }
+    func testRecoveryExportRefusesSameLengthSourceMutation() throws {
+        let source = root.appendingPathComponent("draft")
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        let file = source.appendingPathComponent("project.json")
+        try Data([1, 2, 3]).write(to: file)
+        let output = root.appendingPathComponent("backup.zip")
+        var didFinish = false
+        XCTAssertThrowsError(try SafeArchive.exportDirectory(source, to: output, checkpoint: {
+            try Data([4, 5, 6]).write(to: file)
+        }, afterVerifiedExport: { didFinish = true }))
+        XCTAssertFalse(didFinish)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: output.path))
+        XCTAssertEqual(try Data(contentsOf: file), Data([4, 5, 6]))
+    }
+
+    func testRecoveryExportRefusesNewFileAddedDuringCopy() throws {
+        let source = root.appendingPathComponent("draft")
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        try Data([1]).write(to: source.appendingPathComponent("project.json"))
+        let extra = source.appendingPathComponent("new.bin")
+        let output = root.appendingPathComponent("backup.zip")
+        XCTAssertThrowsError(try SafeArchive.exportDirectory(source, to: output, checkpoint: {
+            try Data([2]).write(to: extra)
+        }, afterVerifiedExport: {}))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: output.path))
+        XCTAssertEqual(try Data(contentsOf: extra), Data([2]))
+    }
+
+    func testRecoveryExportCallbackHoldsLockAndSeesVerifiedArchive() throws {
+        let source = root.appendingPathComponent("draft")
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        try Data([1]).write(to: source.appendingPathComponent("project.json"))
+        let output = root.appendingPathComponent("backup.zip")
+        var didFinish = false
+        try SafeArchive.exportDirectory(source, to: output, afterVerifiedExport: {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: output.path))
+            XCTAssertThrowsError(try OperationGate.shared.run { 1 })
+            didFinish = true
+        })
+        XCTAssertTrue(didFinish)
+        XCTAssertEqual(try SafeArchive.readFiles(output, include: { _ in true }), ["project.json": Data([1])])
+    }
+
+    func testRecoveryExportRejectsAliasedFoldersWhereFilesystemPermitsThem() throws {
+        let source = root.appendingPathComponent("draft")
+        let first = source.appendingPathComponent("Folder")
+        let second = source.appendingPathComponent("folder")
+        try FileManager.default.createDirectory(at: first, withIntermediateDirectories: true)
+        if FileManager.default.fileExists(atPath: second.path) {
+            throw XCTSkip("Filesystem folds folder names; two distinct folders cannot be created.")
+        }
+        try FileManager.default.createDirectory(at: second, withIntermediateDirectories: true)
+        try Data([1]).write(to: first.appendingPathComponent("a"))
+        try Data([2]).write(to: second.appendingPathComponent("b"))
+        let output = root.appendingPathComponent("backup.zip")
+        XCTAssertThrowsError(try SafeArchive.exportDirectory(source, to: output))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: output.path))
+    }
+    func testRecoveryExportDoesNotFollowDanglingDestinationSymbolicLink() throws {
+        let source = root.appendingPathComponent("draft")
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        try Data([1]).write(to: source.appendingPathComponent("project.json"))
+        let missing = root.appendingPathComponent("unrelated.zip")
+        let output = root.appendingPathComponent("backup.zip")
+        try FileManager.default.createSymbolicLink(at: output, withDestinationURL: missing)
+        XCTAssertThrowsError(try SafeArchive.exportDirectory(source, to: output))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: missing.path))
+        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: output.path)[.type] as? FileAttributeType, .typeSymbolicLink)
+    }
 }

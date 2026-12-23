@@ -1,5 +1,15 @@
 import Foundation
 import ZIPFoundation
+#if canImport(Darwin)
+import Darwin
+#else
+import Glibc
+#endif
+#if canImport(CryptoKit)
+import CryptoKit
+#else
+import Crypto
+#endif
 
 nonisolated struct ArchiveBudget: Sendable {
     var compressed: UInt64 = 256 * 1024 * 1024
@@ -168,49 +178,125 @@ nonisolated enum SafeArchive {
         }
     }
 
-    /// Export a complete app-owned recovery directory, including retained image assets.
-    /// Callers must provide a new destination outside the source directory.
+    private struct ExportFile: Equatable {
+        let rawPath: String
+        let rawSpelling: [UInt8]
+        let size: UInt64
+        let digest: [UInt8]
+    }
+
+    private static func exportManifest(_ root: URL, budget: ArchiveBudget) throws -> [String: ExportFile] {
+        let fm = FileManager.default
+        var incomplete = false
+        guard let walker = fm.enumerator(at: root, includingPropertiesForKeys: nil, options: [],
+                                         errorHandler: { _, _ in
+            incomplete = true
+            return false
+        }) else { throw FileSafetyError.invalidPath }
+        var files: [String: ExportFile] = [:]
+        var index = ArchivePathIndex()
+        var total: UInt64 = 0
+        var count = 0
+        for case let url as URL in walker {
+            guard count < budget.count else { throw FileSafetyError.limitExceeded }
+            count += 1
+            let attributes = try fm.attributesOfItem(atPath: url.path)
+            let directory = attributes[.type] as? FileAttributeType == .typeDirectory
+            let relative = String(url.path.dropFirst(root.path.count + 1))
+            let normalized = try index.insert(relative, directory: directory)
+            if directory { continue }
+            let size = try FileSafety.regularSize(url, limit: budget.entry)
+            guard size <= budget.expanded - total else { throw FileSafetyError.limitExceeded }
+            total += size
+            let handle = try FileHandle(forReadingFrom: url)
+            defer { try? handle.close() }
+            var hash = SHA256()
+            var actual: UInt64 = 0
+            while let chunk = try handle.read(upToCount: 64 * 1024), !chunk.isEmpty {
+                guard UInt64(chunk.count) <= size - actual else { throw FileSafetyError.conflict }
+                actual += UInt64(chunk.count)
+                hash.update(data: chunk)
+            }
+            guard actual == size else { throw FileSafetyError.conflict }
+            files[normalized] = ExportFile(rawPath: relative, rawSpelling: Array(relative.utf8),
+                                           size: size, digest: Array(hash.finalize()))
+        }
+        guard !incomplete, !files.isEmpty else { throw FileSafetyError.invalidFile }
+        return files
+    }
+
+    private static func requireAbsent(_ url: URL) throws {
+        var attributes = stat()
+        guard lstat(url.path, &attributes) != 0, errno == ENOENT else {
+            throw FileSafetyError.conflict
+        }
+    }
+
+    /// Export all regular files in an app-owned recovery directory, including
+    /// retained image assets. Callers must provide a new destination outside it.
     static func exportDirectory(_ root: URL, to destination: URL) throws {
+        try exportDirectory(root, to: destination, checkpoint: {}, afterVerifiedExport: {})
+    }
+
+    /// The callback (if any) runs under the same cooperative lock as export,
+    /// after the archive has been verified and published.
+    static func exportDirectory(_ root: URL, to destination: URL,
+                                checkpoint: () throws -> Void = {},
+                                afterVerifiedExport: () throws -> Void) throws {
         try OperationGate.shared.run {
             let fm = FileManager.default
             try FileSafety.directory(root)
+            guard destination.isFileURL else { throw FileSafetyError.invalidPath }
+            // Inspect the final destination before resolving symlinks, including dangling links.
+            try requireAbsent(destination)
             let source = root.resolvingSymlinksInPath().standardizedFileURL
             let output = destination.resolvingSymlinksInPath().standardizedFileURL
-            guard !output.path.hasPrefix(source.path + "/"), !fm.fileExists(atPath: output.path) else {
+            try requireAbsent(output)
+            let sourceKey = FileSafety.identity(source.path)
+            let outputKey = FileSafety.identity(output.path)
+            guard outputKey != sourceKey, !outputKey.hasPrefix(sourceKey + "/") else {
                 throw FileSafetyError.conflict
             }
-            guard let walker = fm.enumerator(at: source, includingPropertiesForKeys: nil) else {
-                throw FileSafetyError.invalidPath
-            }
             let budget = ArchiveBudget()
-            var files: [String] = []
-            var total: UInt64 = 0
-            for case let url as URL in walker {
-                let a = try fm.attributesOfItem(atPath: url.path)
-                if a[.type] as? FileAttributeType == .typeDirectory { continue }
-                let size = try FileSafety.regularSize(url, limit: budget.entry)
-                guard files.count < budget.count, size <= budget.expanded - total else { throw FileSafetyError.limitExceeded }
-                total += size
-                let relative = String(url.path.dropFirst(source.path.count + 1))
-                files.append(try FileSafety.relativePath(relative))
-            }
-            guard !files.isEmpty else { throw FileSafetyError.invalidFile }
+            let expected = try exportManifest(source, budget: budget)
+            let total = expected.values.reduce(UInt64(0)) { $0 + $1.size }
             try FileSafety.directory(output.deletingLastPathComponent())
             try FileSafety.freeSpace(at: output.deletingLastPathComponent(), required: total)
             let temporary = output.deletingLastPathComponent().appendingPathComponent(".backup-\(UUID().uuidString).zip")
             defer { try? fm.removeItem(at: temporary) }
             do {
                 let archive = try Archive(url: temporary, accessMode: .create)
-                for path in files.sorted() {
-                    try archive.addEntry(with: path, relativeTo: source, compressionMethod: .deflate, bufferSize: 64 * 1024)
+                for file in expected.values.sorted(by: { $0.rawPath < $1.rawPath }) {
+                    try archive.addEntry(with: file.rawPath, relativeTo: source, compressionMethod: .deflate, bufferSize: 64 * 1024)
                 }
             }
-            let checked = try check(temporary, budget: budget)
-            // Verify every exported stream, not just its central directory.
-            for (entry, _) in checked.entries where entry.type == .file {
-                try stream(entry, from: checked.archive, limit: budget.entry) { _ in }
+            let written = try FileHandle(forWritingTo: temporary)
+            do {
+                try written.synchronize()
+                try written.close()
+            } catch {
+                try? written.close()
+                throw error
             }
+            try checkpoint()
+            let checked = try check(temporary, budget: budget)
+            // A valid CRC alone does not establish that the exported bytes
+            // match the source snapshot. Verify the complete file set and SHA-256.
+            var seen = Set<String>()
+            for (entry, path) in checked.entries where entry.type == .file {
+                guard let file = expected[path], seen.insert(path).inserted,
+                      entry.uncompressedSize == file.size else { throw FileSafetyError.damagedBackup }
+                var hash = SHA256()
+                try stream(entry, from: checked.archive, limit: budget.entry) { hash.update(data: $0) }
+                guard Array(hash.finalize()) == file.digest else { throw FileSafetyError.damagedBackup }
+            }
+            guard seen == Set(expected.keys), try exportManifest(source, budget: budget) == expected else {
+                throw FileSafetyError.conflict
+            }
+            try requireAbsent(destination)
+            try requireAbsent(output)
             try fm.moveItem(at: temporary, to: output)
+            try afterVerifiedExport()
         }
     }
 

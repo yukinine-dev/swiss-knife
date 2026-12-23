@@ -10,11 +10,13 @@ nonisolated struct LocalFileRecord: Codable, Identifiable, Sendable {
         case prepared, writing, committed, reverting, reverted
         var unfinished: Bool { self == .prepared || self == .writing || self == .reverting }
     }
-    var schema = 1
+    var schema = 2
     let id: UUID
     let createdAt: Date
     let target: String
     let originalHash: String?
+    // Explicit evidence of prior presence; legacy records lack this field.
+    let originalExisted: Bool?
     let replacementHash: String
     let permissions: Int?
     var state: State
@@ -56,8 +58,19 @@ nonisolated final class LocalFileTransactions {
             let url = directory.appendingPathComponent("record.json")
             _ = try FileSafety.regularSize(url, limit: 64 * 1024)
             let record = try JSONDecoder().decode(LocalFileRecord.self, from: Data(contentsOf: url))
-            guard record.schema == 1, record.id == id,
-                  record.permissions.map({ $0 >= 0 && $0 <= 0o777 }) ?? true else { throw FileSafetyError.damagedBackup }
+            guard (record.schema == 1 || record.schema == 2), record.id == id,
+                  Self.validDigest(record.replacementHash),
+                  record.originalHash.map(Self.validDigest) ?? true,
+                  record.permissions.map({ $0 >= 0 && $0 <= 0o777 }) ?? true else {
+                throw FileSafetyError.damagedBackup
+            }
+            if record.schema == 2 {
+                guard record.originalExisted == (record.originalHash != nil) else {
+                    throw FileSafetyError.damagedBackup
+                }
+            } else if record.originalExisted != nil {
+                throw FileSafetyError.damagedBackup
+            }
             _ = try targetURL(record.target)
             return record
         }.sorted { $0.createdAt < $1.createdAt }
@@ -68,15 +81,19 @@ nonisolated final class LocalFileTransactions {
         try OperationGate.shared.run {
             let previous = try readRecords()
             guard !previous.contains(where: { $0.state.unfinished }) else { throw FileSafetyError.unfinishedOperation }
+            let retainedBytes = try recoveryBytes()
+            // Do not write new data over a draft with damaged retained evidence.
+            for record in previous { _ = try verifiedSnapshots(record) }
             guard UInt64(data.count) <= maximumFile else { throw FileSafetyError.limitExceeded }
             let target = try targetURL(name)
             let original = try existing(target)
             let bytes = UInt64(data.count + (original?.count ?? 0))
-            guard try recoveryBytes() + bytes <= maximumRecovery else { throw FileSafetyError.limitExceeded }
+            guard bytes <= maximumRecovery - retainedBytes else { throw FileSafetyError.limitExceeded }
             try capacity(root, bytes * 3 + 64 * 1024)
             let permissions = original == nil ? nil : (try FileManager.default.attributesOfItem(atPath: target.path)[.posixPermissions] as? NSNumber)?.intValue
             var record = LocalFileRecord(id: UUID(), createdAt: Date(), target: name,
-                                         originalHash: original.map(Self.digest), replacementHash: Self.digest(data),
+                                         originalHash: original.map(Self.digest), originalExisted: original != nil,
+                                         replacementHash: Self.digest(data),
                                          permissions: permissions, state: .prepared)
             let temporary = journal.appendingPathComponent(".preparing-\(record.id.uuidString)")
             let directory = operationDirectory(record.id)
@@ -92,6 +109,9 @@ nonisolated final class LocalFileTransactions {
             record.state = .writing
             try saveRecord(record)
             try checkpoint("writing")
+            // Recheck after the intent has been persisted too; a writer may have
+            // changed the target while the journal write was in progress.
+            guard try existing(target) == original else { throw FileSafetyError.conflict }
             try persist(data, at: target, permissions: permissions)
             try checkpoint("replaced")
             guard try existing(target) == data else { throw FileSafetyError.conflict }
@@ -106,9 +126,7 @@ nonisolated final class LocalFileTransactions {
             guard var record = try readRecords().first(where: { $0.id == id }) else { throw FileSafetyError.damagedBackup }
             guard record.state != .reverted else { return }
             let target = try targetURL(record.target)
-            let directory = operationDirectory(id)
-            let replacement = try verified(directory.appendingPathComponent("replacement.bin"), hash: record.replacementHash)
-            let original = try record.originalHash.map { try verified(directory.appendingPathComponent("original.bin"), hash: $0) }
+            let (original, replacement) = try verifiedSnapshots(record)
             let current = try existing(target)
             // The original means interruption before replacement or after an earlier restore.
             guard current == replacement || current == original else { throw FileSafetyError.conflict }
@@ -136,6 +154,10 @@ nonisolated final class LocalFileTransactions {
             guard count >= 1 else { throw FileSafetyError.invalidPath }
             let records = try readRecords()
             guard !records.contains(where: { $0.state.unfinished }) else { throw FileSafetyError.unfinishedOperation }
+            _ = try recoveryBytes()
+            // Retain every record if any snapshot is uncertain; cleanup may not
+            // erase the only evidence of a damaged backup.
+            for record in records { _ = try verifiedSnapshots(record) }
             for record in records.dropLast(count) {
                 let retired = journal.appendingPathComponent(".retired-\(record.id.uuidString)")
                 try FileManager.default.moveItem(at: operationDirectory(record.id), to: retired)
@@ -146,13 +168,13 @@ nonisolated final class LocalFileTransactions {
 
     func retainedVersions() throws -> [Data] {
         try OperationGate.shared.run {
+            let records = try readRecords()
+            _ = try recoveryBytes()
             var versions: [Data] = []
-            for record in try readRecords() {
-                let directory = operationDirectory(record.id)
-                if let hash = record.originalHash {
-                    versions.append(try verified(directory.appendingPathComponent("original.bin"), hash: hash))
-                }
-                versions.append(try verified(directory.appendingPathComponent("replacement.bin"), hash: record.replacementHash))
+            for record in records {
+                let (original, replacement) = try verifiedSnapshots(record)
+                if let original { versions.append(original) }
+                versions.append(replacement)
             }
             return versions
         }
@@ -178,6 +200,26 @@ nonisolated final class LocalFileTransactions {
         return data
     }
 
+    private func verifiedSnapshots(_ record: LocalFileRecord) throws -> (Data?, Data) {
+        let directory = operationDirectory(record.id)
+        let originalURL = directory.appendingPathComponent("original.bin")
+        let replacement = try verified(directory.appendingPathComponent("replacement.bin"), hash: record.replacementHash)
+        if let hash = record.originalHash {
+            return (try verified(originalURL, hash: hash), replacement)
+        }
+        // A missing hash in old metadata cannot prove that the target never
+        // existed. Never authorize deleting a file from such a record.
+        guard record.schema == 2, record.originalExisted == false,
+              try existing(originalURL) == nil else { throw FileSafetyError.damagedBackup }
+        return (nil, replacement)
+    }
+
+    private static func validDigest(_ value: String) -> Bool {
+        value.utf8.count == 64 && value.utf8.allSatisfy {
+            (48...57).contains($0) || (97...102).contains($0)
+        }
+    }
+
     private static func digest(_ data: Data) -> String {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
@@ -199,9 +241,12 @@ nonisolated final class LocalFileTransactions {
     }
 
     private func recoveryBytes() throws -> UInt64 {
-        guard let walker = FileManager.default.enumerator(at: journal, includingPropertiesForKeys: nil) else {
-            throw FileSafetyError.invalidPath
-        }
+        var enumerationFailed = false
+        guard let walker = FileManager.default.enumerator(at: journal, includingPropertiesForKeys: nil,
+                                                          options: [], errorHandler: { _, _ in
+            enumerationFailed = true
+            return false
+        }) else { throw FileSafetyError.invalidPath }
         var total: UInt64 = 0
         for case let url as URL in walker {
             let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
@@ -210,6 +255,7 @@ nonisolated final class LocalFileTransactions {
             guard bytes <= maximumRecovery - total else { throw FileSafetyError.limitExceeded }
             total += bytes
         }
+        guard !enumerationFailed else { throw FileSafetyError.damagedBackup }
         return total
     }
 }

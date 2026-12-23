@@ -136,4 +136,55 @@ final class LocalFileTransactionsTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: XCTUnwrap(retained.first).appendingPathComponent("record.json")), Data("broken".utf8))
     }
 
+    func testExternalChangeAfterPersistingIntentStopsWrite() throws {
+        let foreign = Data("edit during intent".utf8)
+        let interrupted = store { phase in if phase == "writing" { try foreign.write(to: self.file) } }
+        XCTAssertThrowsError(try interrupted.replace("project.json", with: after))
+        XCTAssertEqual(try Data(contentsOf: file), foreign)
+        XCTAssertEqual(try store().records().last?.state, .writing)
+    }
+
+    func testLostOriginalHashCannotAuthorizeDeletingExistingDraft() throws {
+        let record = try store().replace("project.json", with: after)
+        let metadata = root.appendingPathComponent(".operations/\(record.id.uuidString)/record.json")
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: metadata)) as? [String: Any])
+        json.removeValue(forKey: "originalHash")
+        try JSONSerialization.data(withJSONObject: json).write(to: metadata)
+        XCTAssertThrowsError(try store().restore(record.id))
+        XCTAssertEqual(try Data(contentsOf: file), after)
+    }
+
+    func testLegacyAbsentOriginalIsNotAuthorityToDeleteDraft() throws {
+        try FileManager.default.removeItem(at: file)
+        let record = try store().replace("project.json", with: after)
+        let metadata = root.appendingPathComponent(".operations/\(record.id.uuidString)/record.json")
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: metadata)) as? [String: Any])
+        json["schema"] = 1
+        json.removeValue(forKey: "originalExisted")
+        try JSONSerialization.data(withJSONObject: json).write(to: metadata)
+        XCTAssertThrowsError(try store().restore(record.id))
+        XCTAssertEqual(try Data(contentsOf: file), after)
+    }
+
+    func testDamagedPriorSnapshotBlocksNewWriteAndPruning() throws {
+        let first = try store().replace("project.json", with: after)
+        _ = try store().replace("project.json", with: before)
+        let original = root.appendingPathComponent(".operations/\(first.id.uuidString)/original.bin")
+        try FileManager.default.removeItem(at: original)
+        XCTAssertThrowsError(try store().replace("project.json", with: Data([3])))
+        XCTAssertThrowsError(try store().pruneCompleted(keeping: 1))
+        XCTAssertEqual(try store().records().count, 2)
+        XCTAssertEqual(try Data(contentsOf: file), before)
+    }
+
+    func testLegacyRecordWithVerifiedOriginalCanStillBeRestored() throws {
+        let record = try store().replace("project.json", with: after)
+        let metadata = root.appendingPathComponent(".operations/\(record.id.uuidString)/record.json")
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: metadata)) as? [String: Any])
+        json["schema"] = 1
+        json.removeValue(forKey: "originalExisted")
+        try JSONSerialization.data(withJSONObject: json).write(to: metadata)
+        try store().restore(record.id)
+        XCTAssertEqual(try Data(contentsOf: file), before)
+    }
 }

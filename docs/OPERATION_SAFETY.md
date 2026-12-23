@@ -166,3 +166,32 @@ validate the meaning of its contents, or certify any subsequent system-level twe
 The new regression cases cover changed sources, staging corruption, interrupted copies,
 and ambiguous ancestor paths. Swift/Xcode execution was not available in the editing
 environment; these additions require an actual test run before release.
+
+### Recovery archive and journal hardening
+
+Recovery exports enumerate all regular files (including hidden journals), count
+both files and directories against the archive entry budget, and fail if enumeration
+fails or a directory spelling is ambiguous. Every source file is hashed with SHA-256
+before compression; every archived file must match the expected path, length and
+hash. A second enumeration and hash pass rejects ordinary source edits, removals,
+or additions before publication. Empty directories are not archived. Existing destinations, including dangling symbolic links, are refused. The cooperating
+operation lock remains held through the verified export and subsequent archive/reset
+callback, so a participating draft writer cannot intervene in that gap. These checks
+are not an atomic snapshot against arbitrary external writers or a guarantee against
+physical power loss.
+
+New local draft operation records use schema 2 with explicit prior-file presence
+evidence. A damaged or missing original hash cannot authorize deleting an existing
+draft. A legacy schema 1 record with a verified original can still be restored;
+a legacy absence record cannot authorize deletion because it lacks explicit evidence
+of prior absence. If retained backups are damaged or uncertain, new writes and
+pruning are refused rather than erasing potentially important recovery evidence.
+The old draft can be archived and reset explicitly without deleting it. Writes
+also recheck the original after persisting intent, reducing the window for losing
+a concurrent edit. The record metadata is not authenticated against hostile writers.
+
+The new app-local regression tests cover source additions and modifications during
+export, ambiguous recovery directories, destination symlinks, lock coverage, edits during persisted intent,
+missing original evidence, prior damaged snapshots and legacy compatibility.
+The previous Linux run 51375951289 passed 83 Swift and 9 policy tests on 2066ec1.
+Results of these additional tests must be confirmed on the new commit.
