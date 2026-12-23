@@ -113,3 +113,17 @@ kernel behavior, exploit reliability, or survival of an iOS boot loop.
 - Recovery localization keys, workflow YAML, and diff whitespace were validated.
 - The iOS SDK build and device checklist have not been completed in this Linux
   environment. The previous GitHub build was cancelled; that is not a successful build.
+
+### Display backup hardening
+
+Custom Display now requires a readable dictionary plist before applying changes.
+Missing, malformed, empty, or symlink backup files cannot authorize a restore;
+legacy empty absence markers are deliberately rejected. No missing-backup path
+removes the live plist. Newly captured backups are synchronized and read back,
+existing backups are validated without replacement, and failed atomic writes
+are not retried as truncating writes. Manifest dates use matching ISO 8601 codecs.
+
+This is conservative: a device with no original override plist cannot apply a
+new override through this path. These checks do not certify display compatibility,
+provide cross-process locking, authenticate legacy backups, or guarantee recovery
+when iOS cannot launch the app. Existing system-service restart behavior is unchanged.

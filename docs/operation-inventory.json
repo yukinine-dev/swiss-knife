@@ -252,6 +252,11 @@
       "operation": "moveItem"
     },
     {
+      "file": "Swiss Knife/Core/Safety/ValidatedPlistBackup.swift",
+      "line": 34,
+      "operation": "write"
+    },
+    {
       "file": "Swiss Knife/Core/Utilities/KeepAlive.swift",
       "line": 93,
       "operation": "write"
@@ -563,62 +568,32 @@
     },
     {
       "file": "Swiss Knife/Features/Resolution/ResolutionManager.swift",
-      "line": 255,
-      "operation": "write"
-    },
-    {
-      "file": "Swiss Knife/Features/Resolution/ResolutionManager.swift",
       "line": 264,
       "operation": "write"
     },
     {
       "file": "Swiss Knife/Features/Resolution/ResolutionManager.swift",
-      "line": 289,
+      "line": 318,
       "operation": "write"
     },
     {
       "file": "Swiss Knife/Features/Resolution/ResolutionManager.swift",
-      "line": 292,
-      "operation": "write"
-    },
-    {
-      "file": "Swiss Knife/Features/Resolution/ResolutionManager.swift",
-      "line": 358,
-      "operation": "write"
-    },
-    {
-      "file": "Swiss Knife/Features/Resolution/ResolutionManager.swift",
-      "line": 360,
-      "operation": "write"
-    },
-    {
-      "file": "Swiss Knife/Features/Resolution/ResolutionManager.swift",
-      "line": 370,
+      "line": 325,
       "operation": "removeItem"
     },
     {
       "file": "Swiss Knife/Features/Resolution/ResolutionManager.swift",
-      "line": 380,
+      "line": 418,
       "operation": "removeItem"
     },
     {
       "file": "Swiss Knife/Features/Resolution/ResolutionManager.swift",
-      "line": 389,
-      "operation": "removeItem"
-    },
-    {
-      "file": "Swiss Knife/Features/Resolution/ResolutionManager.swift",
-      "line": 482,
-      "operation": "removeItem"
-    },
-    {
-      "file": "Swiss Knife/Features/Resolution/ResolutionManager.swift",
-      "line": 483,
+      "line": 419,
       "operation": "createFile"
     },
     {
       "file": "Swiss Knife/Features/Resolution/ResolutionManager.swift",
-      "line": 486,
+      "line": 422,
       "operation": "removeItem"
     },
     {

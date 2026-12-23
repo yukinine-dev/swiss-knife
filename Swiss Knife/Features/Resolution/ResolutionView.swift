@@ -117,9 +117,7 @@ struct ResolutionView: View {
             Button(L("Восстановить оригинал системы"), role: .destructive) { resetToNativeBase() }
             Button(L("Отмена"), role: .cancel) {}
         } message: {
-            Text(originalSize != nil
-                 ? L("Оригинальный plist будет восстановлен из резервной копии, интерфейс перезапустится.")
-                 : L("Файл переопределения будет удалён, интерфейс перезапустится."))
+            Text(L("Оригинальный plist будет восстановлен из резервной копии, интерфейс перезапустится."))
         }
         .confirmationDialog(L("Применить нестандартное разрешение?"), isPresented: $showApplyConfirmation, titleVisibility: .visible) {
             Button(L("Применить всё равно"), role: .destructive) { applyChanges() }

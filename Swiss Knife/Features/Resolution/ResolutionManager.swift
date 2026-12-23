@@ -165,7 +165,7 @@ nonisolated final class ResolutionManager {
 
     func manifest() -> ResolutionManifest {
         guard let data = try? Data(contentsOf: manifestURL),
-              let manifest = try? JSONDecoder().decode(ResolutionManifest.self, from: data) else {
+              let manifest = try? ValidatedPlistBackup.decodeManifest(ResolutionManifest.self, from: data) else {
             return ResolutionManifest()
         }
         return manifest
@@ -239,42 +239,17 @@ nonisolated final class ResolutionManager {
         var originalExisted = false
 
         try withPreferencesAccess(requireWritable: true) { prefsDir in
-            let fm = FileManager.default
             let plistPath = (prefsDir as NSString).appendingPathComponent(Self.prefsPlistName)
 
-            // 1. Snapshot the complete original file before the first write.
-            //    A synthesized width/height pair was not enough: UIScreen can
-            //    already report the overridden canvas, so the old restore wrote
-            //    the wrong "native" size back.
-            if !fm.fileExists(atPath: originalBackupURL.path) {
-                try fm.createDirectory(at: toolsDirectoryURL, withIntermediateDirectories: true)
-                if let current = try? Data(contentsOf: URL(fileURLWithPath: plistPath)), !current.isEmpty {
-                    originalExisted = true
-                    capturedOriginal = current
-                    do {
-                        try current.write(to: originalBackupURL, options: .atomic)
-                    } catch {
-                        throw ResolutionManagerError.ioFailed(originalBackupURL.path, error.localizedDescription)
-                    }
-                    onLog("Оригинальный plist сохранён целиком (\(current.count) байт).")
-                } else {
-                    originalExisted = false
-                    // Empty file marks "there was no file"; restore deletes it.
-                    do {
-                        try Data().write(to: originalBackupURL, options: .atomic)
-                    } catch {
-                        throw ResolutionManagerError.ioFailed(originalBackupURL.path, error.localizedDescription)
-                    }
-                    onLog("Оригинального plist не было — при восстановлении он будет удалён.")
-                }
-            } else if let data = try? Data(contentsOf: originalBackupURL) {
-                originalExisted = !data.isEmpty
-                capturedOriginal = data.isEmpty ? nil : data
-            }
+            // Fail closed: an unreadable, missing or malformed original must
+            // never become an empty backup or an empty replacement dictionary.
+            let snapshot = try ValidatedPlistBackup.capture(
+                current: URL(fileURLWithPath: plistPath), backup: originalBackupURL
+            )
+            var dict = try plistDictionary(snapshot.current)
+            originalExisted = true
+            capturedOriginal = snapshot.original
 
-            // 2. Preserve every other key of the domain plist, only replace the canvas.
-            var dict = (try? Data(contentsOf: URL(fileURLWithPath: plistPath)))
-                .flatMap { try? plistDictionary($0) } ?? [:]
             dict[Self.widthKey] = width
             dict[Self.heightKey] = height
 
@@ -285,17 +260,10 @@ nonisolated final class ResolutionManager {
                 throw ResolutionManagerError.ioFailed(plistPath, error.localizedDescription)
             }
 
-            do {
-                try data.write(to: URL(fileURLWithPath: plistPath), options: .atomic)
-            } catch {
-                do {
-                    try data.write(to: URL(fileURLWithPath: plistPath), options: [])
-                } catch {
-                    throw ResolutionManagerError.ioFailed(plistPath, error.localizedDescription)
-                }
-            }
+            // Never retry a failed atomic write with a truncating write.
+            try data.write(to: URL(fileURLWithPath: plistPath), options: .atomic)
 
-            guard let saved = try? readSize(at: plistPath), saved == size else {
+            guard try Data(contentsOf: URL(fileURLWithPath: plistPath)) == data else {
                 throw ResolutionManagerError.verificationFailed
             }
             onLog("Записано: \(size.label) px (оригинал сохранён).")
@@ -327,7 +295,7 @@ nonisolated final class ResolutionManager {
     // MARK: - Restoring
 
     /// Restores the exact original plist bytes captured before the first write.
-    /// When there was no plist, removes the override file. The original backup
+    /// Missing, empty or unreadable backups block restoration. The original backup
     /// is deliberately kept, so the restore can be repeated if something goes
     /// wrong while SpringBoard reloads the display.
     func restoreOriginal(onLog: (String) -> Void = { _ in }) throws {
@@ -340,50 +308,18 @@ nonisolated final class ResolutionManager {
 
         let fm = FileManager.default
         var manifest = manifest()
-        let backupData: Data? = try? Data(contentsOf: originalBackupURL)
-        let hasBackup = backupData != nil
-        let originalBytes = (backupData?.isEmpty == false) ? backupData : nil
+        let originalBytes = try ValidatedPlistBackup.read(originalBackupURL)
 
         do {
             try withPreferencesAccess(requireWritable: true) { prefsDir in
                 let plistPath = (prefsDir as NSString).appendingPathComponent(Self.prefsPlistName)
                 let legacyBackup = (prefsDir as NSString).appendingPathComponent(Self.backupPlistName)
 
-                if let originalBytes {
-                    // Validate before touching the live file.
-                    guard (try? plistDictionary(originalBytes)) != nil else {
-                        throw ResolutionManagerError.invalidPlist(originalBackupURL.path)
-                    }
-                    do {
-                        try originalBytes.write(to: URL(fileURLWithPath: plistPath), options: .atomic)
-                    } catch {
-                        try? originalBytes.write(to: URL(fileURLWithPath: plistPath), options: [])
-                    }
-                    guard let restored = try? Data(contentsOf: URL(fileURLWithPath: plistPath)),
-                          restored == originalBytes else {
-                        throw ResolutionManagerError.restoreFailed("записанный plist не совпал с резервной копией")
-                    }
-                    onLog("Оригинальный plist восстановлен из резервной копии (\(originalBytes.count) байт).")
-                } else if hasBackup {
-                    // The domain plist did not exist before the override.
-                    if fm.fileExists(atPath: plistPath) {
-                        try fm.removeItem(atPath: plistPath)
-                    }
-                    guard !fm.fileExists(atPath: plistPath) else {
-                        throw ResolutionManagerError.restoreFailed("plist не удалён")
-                    }
-                    onLog("Пользовательский plist удалён — система вернётся к нативному размеру.")
-                } else {
-                    // No backup (e.g. installed before v27). Fall back to deleting
-                    // the override; native canvas is what iOS uses without the key.
-                    if fm.fileExists(atPath: plistPath) {
-                        try fm.removeItem(atPath: plistPath)
-                    }
-                    guard !fm.fileExists(atPath: plistPath) else {
-                        throw ResolutionManagerError.restoreFailed("plist не удалён")
-                    }
-                    onLog("Резервной копии нет: удалён только файл переопределения.")
+                try originalBytes.write(to: URL(fileURLWithPath: plistPath), options: .atomic)
+                guard try Data(contentsOf: URL(fileURLWithPath: plistPath)) == originalBytes else {
+                    throw ResolutionManagerError.restoreFailed("записанный plist не совпал с резервной копией")
                 }
+                onLog("Оригинальный plist восстановлен из резервной копии.")
 
                 if fm.fileExists(atPath: legacyBackup) {
                     try? fm.removeItem(atPath: legacyBackup)
