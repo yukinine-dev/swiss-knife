@@ -1,0 +1,33 @@
+name: App-local safety checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  safety:
+    name: Swift safety and release-policy tests (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Show Swift version
+        run: swift --version
+
+      # Package.swift contains only the app-local safety core; no IPA, exploit
+      # modules, signing, system writes, or on-device installation are run here.
+      - name: Test app-local safety core against locked dependencies
+        run: swift test --disable-automatic-resolution
+
+      - name: Test review policy
+        run: python3 -m unittest discover -s Tests/Policy -v
