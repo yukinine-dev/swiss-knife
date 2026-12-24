@@ -307,28 +307,7 @@ enum TendiesExporter {
     }
 
     nonisolated static func extractSafely(archiveURL: URL, to destination: URL) throws {
-        let archive: Archive
-        do {
-            archive = try Archive(url: archiveURL, accessMode: .read)
-        } catch {
-            throw TendiesEditorError.invalidArchive
-        }
-        var count = 0
-        var total: UInt64 = 0
-        for entry in archive {
-            count += 1
-            guard count <= 1024 else { throw TendiesEditorError.archiveTooLarge }
-            let normalized = entry.path.replacingOccurrences(of: "\\", with: "/")
-            let components = normalized.split(separator: "/").map(String.init)
-            if components.first == "__MACOSX" || components.contains(where: { $0.hasPrefix("._") || $0 == ".DS_Store" }) { continue }
-            guard entry.type != .symlink, let path = safeRelativePath(entry.path) else { throw TendiesEditorError.unsafeArchive }
-            total += entry.uncompressedSize
-            guard total <= 768 * 1024 * 1024 else { throw TendiesEditorError.archiveTooLarge }
-            if entry.type == .directory { continue }
-            let output = destination.appendingPathComponent(path)
-            try FileManager.default.createDirectory(at: output.deletingLastPathComponent(), withIntermediateDirectories: true)
-            _ = try archive.extract(entry, to: output)
-        }
+        try SafeArchive.extract(archiveURL, to: destination)
     }
 
     nonisolated static func safeRelativePath(_ raw: String) -> String? {

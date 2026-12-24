@@ -225,6 +225,7 @@ struct AppStyledIcon: View {
 }
 
 struct ContentView: View {
+    @EnvironmentObject private var safety: AppSafetyCoordinator
     @EnvironmentObject private var mgr: SwissKnifeManager
     @ObservedObject private var logger = globallogger
     @Environment(\.colorScheme) private var colorScheme
@@ -333,9 +334,8 @@ struct ContentView: View {
                         wallpaperSection
                     }
 
-                    if selectedExploit?.supports(.resolution, sandboxReady: mgr.sbxready) == true {
-                        resolutionSection
-                    }
+                    // Display safety diagnostics need no engine or elevated access.
+                    resolutionSection
 
                     if selectedExploit?.supports(.lockscreenFootnote, sandboxReady: mgr.sbxready) == true {
                         lockscreenFootnoteSection
@@ -356,6 +356,14 @@ struct ContentView: View {
                     dataCenterSection
 
                     actionsSection
+
+                    Section {
+                        Button(RecoveryText.text("recoveryNextLaunch")) {
+                            safety.requestRecovery()
+                        }
+                    } footer: {
+                        Text(RecoveryText.text("limits"))
+                    }
 
                     systemLogsSection
                 }
@@ -959,16 +967,15 @@ struct ContentView: View {
     }
 
     private var resolutionSection: some View {
-        let isJailbreakResolution = selectedExploit == .jailbreak
-        return Section(header: CustomSectionHeader(
-            title: isJailbreakResolution ? "Кастомное разрешение" : "Разрешение экрана",
-            icon: "rectangle.dashed"
+        Section(header: CustomSectionHeader(
+            title: "Разрешение экрана",
+            icon: "lock.shield"
         )) {
             NavigationLink { ResolutionView(mgr: mgr) } label: {
                 ActionRowLabel(
-                    title: isJailbreakResolution ? "Кастомное разрешение" : "Настройка разрешения",
-                    subtitle: "Пресеты дисплеев и ручной ввод ширины и высоты",
-                    systemImage: "rectangle.dashed", tint: .teal
+                    title: "Безопасность дисплея",
+                    subtitle: "Предпросмотр, диагностика и экспорт без системных изменений",
+                    systemImage: "lock.shield", tint: .teal
                 )
             }
         }

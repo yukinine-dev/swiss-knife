@@ -755,50 +755,10 @@ final class IconThemeManager: ObservableObject {
     }
 
     func unzipFile(at source: URL, to destination: URL) throws {
-        try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
-
-        let archive = try ZipArchive(data: try Data(contentsOf: source))
-        unzip_logmsg("zip entries: \(archive.entries.count)")
-
-        for entry in archive.entries {
-            unzip_logmsg("entry: \(entry.path)")
-
-            let normalizedPath = entry.path.replacingOccurrences(of: "\\", with: "/")
-            let outputURL = destination.appendingPathComponent(normalizedPath)
-
-            unzip_logmsg("output: \(outputURL.path)")
-
-            guard !normalizedPath.contains("..") else {
-                unzip_logmsg("skip path traversal: \(normalizedPath)")
-                continue
-            }
-
-            if entry.isDirectory {
-                do {
-                    try FileManager.default.createDirectory(at: outputURL, withIntermediateDirectories: true)
-                } catch {
-                    unzip_logmsg("mkdir fail: \(error.localizedDescription)")
-                }
-            } else {
-                do {
-                    try FileManager.default.createDirectory(at: outputURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-                    let extracted = try archive.extract(entry)
-                    unzip_logmsg("extracted size: \(extracted.count)")
-                    try extracted.write(to: outputURL)
-                    unzip_logmsg("wrote to file")
-                } catch {
-                    unzip_logmsg("extract fail: \(entry.path) to \(error.localizedDescription)")
-                }
-            }
-        }
-
-        unzip_logmsg("contents:")
-        if let e = FileManager.default.enumerator(at: destination, includingPropertiesForKeys: nil) {
-            for case let fileURL as URL in e { unzip_logmsg(fileURL.path) }
-        }
+        try SafeArchive.extract(source, to: destination)
+        unzip_logmsg("Archive validated and extracted successfully.")
     }
 }
-
 
 
 struct IconThemeFixupView: View {

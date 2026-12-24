@@ -189,15 +189,17 @@ extension PasscodeView {
         Task {
             let accessing = url.startAccessingSecurityScopedResource(); defer { if accessing { url.stopAccessingSecurityScopedResource() } }
             do {
-                let archive = try ZipArchive(data: try Data(contentsOf: url))
+                let files = try SafeArchive.readFiles(url) { path in
+                    ["png", "jpg", "jpeg"].contains(URL(fileURLWithPath: path).pathExtension.lowercased())
+                }
                 var extracted: [String: Data] = [:], zeroData: Data? = nil
-                for entry in archive.entries where !entry.isDirectory {
-                    let pathLower = entry.path.lowercased(), ext = URL(fileURLWithPath: entry.path).pathExtension.lowercased()
+                for (path, data) in files.sorted(by: { $0.key < $1.key }) {
+                    let pathLower = path.lowercased(), ext = URL(fileURLWithPath: path).pathExtension.lowercased()
                     guard ["png", "jpg", "jpeg"].contains(ext) else { continue }
                     for i in 0...9 {
                         let patterns = ["-\(i)-", "_\(i)_", "en-\(i)", "/\(i).png", "\(i).png"]
-                        if patterns.contains(where: { pathLower.contains($0) }), let d = try? archive.extract(entry) {
-                            extracted["\(i)"] = d; if i == 0 { zeroData = d }
+                        if patterns.contains(where: { pathLower.contains($0) }) {
+                            extracted["\(i)"] = data; if i == 0 { zeroData = data }
                         }
                     }
                 }

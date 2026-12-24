@@ -1,0 +1,2505 @@
+{
+  "sourceLanguage": "ru",
+  "strings": {
+    "launchTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Безопасный запуск"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safe startup"
+          }
+        }
+      }
+    },
+    "recoveryTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановление приложения"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App recovery"
+          }
+        }
+      }
+    },
+    "isolated": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Основной интерфейс и необязательные подсистемы ещё не запущены."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The main interface and optional subsystems have not started yet."
+          }
+        }
+      }
+    },
+    "interrupted": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предыдущая сессия осталась незавершённой или был запрошен режим восстановления. Это не доказывает сбой: приложение могло быть закрыто пользователем или системой."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The previous session was unfinished, or recovery was requested. This does not prove a crash: the user or system may have closed the app."
+          }
+        }
+      }
+    },
+    "limits": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот экран помогает при проблемах запуска Swiss Knife. Он не отменяет системные изменения и не защищает от boot-loop iOS."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This screen helps with Swiss Knife startup problems. It does not undo system changes or protect against an iOS boot loop."
+          }
+        }
+      }
+    },
+    "relaunch": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Основные подсистемы уже запущены. Закройте Swiss Knife и откройте его снова для входа в экран восстановления до их запуска. Уже начатые операции не отменены."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The normal subsystems are already running. Close and reopen Swiss Knife to reach recovery before they start. Operations already in progress have not been cancelled."
+          }
+        }
+      }
+    },
+    "storageError": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ошибка журнала запуска"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startup journal error"
+          }
+        }
+      }
+    },
+    "storageBlocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обычный интерфейс заблокирован, пока журнал недоступен. Исходные данные не удаляются автоматически."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The normal interface is blocked while the journal is unavailable. Original data is not automatically deleted."
+          }
+        }
+      }
+    },
+    "export": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспортировать диагностику запуска"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export startup diagnostics"
+          }
+        }
+      }
+    },
+    "open": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть Swiss Knife"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Swiss Knife"
+          }
+        }
+      }
+    },
+    "resetJournal": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить старый журнал и создать новый"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive the old journal and create a new one"
+          }
+        }
+      }
+    },
+    "resetMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Будет сохранена копия старого журнала запуска. Настройки, резервные копии и системные файлы не меняются. Это не откат твиков."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A copy of the old startup journal will be preserved. Preferences, backups, and system files are unchanged. This does not roll back tweaks."
+          }
+        }
+      }
+    },
+    "journalReset": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Старый журнал сохранён. Новый журнал создан. Системные изменения не отменены."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The old journal was archived and a new one created. System changes were not undone."
+          }
+        }
+      }
+    },
+    "deviceRecovery": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если iPhone не запускается"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the iPhone will not start"
+          }
+        }
+      }
+    },
+    "deviceInstructions": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Следуйте инструкции Apple для вашей модели: принудительная перезагрузка, затем при необходимости режим восстановления с компьютером. Update пытается сохранить данные; Restore стирает устройство. Текущая версия iOS может не сохраниться. DFU не предоставляет обычного доступа к файлам."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow Apple’s instructions for your model: force restart, then recovery mode with a computer if needed. Update attempts to preserve data; Restore erases the device. The current iOS version may not be retained. DFU does not provide normal file access."
+          }
+        }
+      }
+    },
+    "appleHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Инструкция Apple"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple recovery instructions"
+          }
+        }
+      }
+    },
+    "retryTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить обычный запуск?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry normal startup?"
+          }
+        }
+      }
+    },
+    "retryMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Причина предыдущей проблемы не устранена автоматически. Обычный запуск снова включает основные подсистемы и может повторить сбой."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The previous problem has not been automatically repaired. Normal startup enables the usual subsystems again and may reproduce the failure."
+          }
+        }
+      }
+    },
+    "cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отмена"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "notice": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сообщение"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notice"
+          }
+        }
+      }
+    },
+    "ok": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Понятно"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "recoveryNextLaunch": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть восстановление при следующем запуске"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request recovery on next launch"
+          }
+        }
+      }
+    },
+    "unsupportedURL": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ссылка не поддерживается. Для восстановления используйте swissknife://recovery без параметров."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsupported link. For recovery use swissknife://recovery without parameters."
+          }
+        }
+      }
+    },
+    "reopenImport": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт отключён на экране восстановления. Если нужен импорт, откройте обычный интерфейс и затем откройте файл повторно."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import is disabled on the recovery screen. To import, open the normal interface and then open the file again."
+          }
+        }
+      }
+    },
+    "importInProgress": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт файла…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importing package…"
+          }
+        }
+      }
+    },
+    "importSavedOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копия пакета сохранена, но не открыта из-за ошибки журнала запуска."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The package copy was saved but not opened because the startup journal is unavailable."
+          }
+        }
+      }
+    },
+    "importFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт не выполнен. Ранее сохранённые пакеты не перезаписаны."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import failed. Previously saved packages were not overwritten."
+          }
+        }
+      }
+    },
+    "importTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импортировать пакет?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import package?"
+          }
+        }
+      }
+    },
+    "importMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Будет сохранена отдельная копия файла. Пакет не распаковывается и не применяется автоматически; импорт не подтверждает безопасность его содержимого."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A separate file copy will be saved. The package is not unpacked or applied automatically; importing does not establish that its contents are safe."
+          }
+        }
+      }
+    },
+    "importAction": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить копию"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save a copy"
+          }
+        }
+      }
+    },
+    "importSaved": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пакет сохранён в Documents Swiss Knife. Для применения откройте нужный раздел и выберите файл вручную."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The package was saved in Swiss Knife Documents. To apply it, open the relevant feature and select the file manually."
+          }
+        }
+      }
+    },
+    "draftRecovery": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановление черновика обоев"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wallpaper draft recovery"
+          }
+        }
+      }
+    },
+    "draftScope": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Здесь восстанавливается только локальный черновик редактора. Применённые системные обои не меняются."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the editor’s local draft is restored here. Applied system wallpapers are not changed."
+          }
+        }
+      }
+    },
+    "unfinishedDraft": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Есть незавершённое сохранение черновика. Разрешите его восстановлением перед обычным запуском."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A draft save was interrupted. Resolve it by restoring before starting normally."
+          }
+        }
+      }
+    },
+    "unfinished": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Незавершённая операция"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unfinished operation"
+          }
+        }
+      }
+    },
+    "restoreDraftVersion": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить состояние до этой записи"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore the state before this save"
+          }
+        }
+      }
+    },
+    "draftRestoreWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копия будет проверена перед восстановлением. Если текущий файл изменился другим процессом или копия повреждена, запись будет запрещена."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup will be verified first. If the current file was changed by another writer or the backup is damaged, restoration is refused."
+          }
+        }
+      }
+    },
+    "exportDraftBackup": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспортировать резервные копии черновика"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export draft recovery backups"
+          }
+        }
+      }
+    },
+    "draftExportWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Архив включает изображения черновика и сохранённые версии. Он будет записан в Documents/RecoveryExports; скопируйте его с устройства через «Файлы»."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The archive includes draft images and retained versions. It will be saved in Documents/RecoveryExports; copy it off the device using Files."
+          }
+        }
+      }
+    },
+    "draftRestored": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Локальный черновик восстановлен и проверен. Системные изменения не отменялись."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The local draft was restored and verified. System changes were not undone."
+          }
+        }
+      }
+    },
+    "draftExported": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Архив проверен и сохранён в Documents/RecoveryExports."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The archive was verified and saved in Documents/RecoveryExports."
+          }
+        }
+      }
+    },
+    "backupDeletionBlocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удаление оригиналов отключено: для этих копий нет проверенного признака, что они больше не нужны для восстановления."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleting original backups is disabled: these legacy sets do not track whether the originals are still needed for recovery."
+          }
+        }
+      }
+    },
+    "archiveDraftReset": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить архив и начать новый черновик"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive and start a fresh draft"
+          }
+        }
+      }
+    },
+    "archiveDraftResetWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сначала будет проверен ZIP-архив с черновиком и изображениями в Documents/RecoveryExports. Старый каталог останется в ArchivedDrafts. Редактор начнёт с пустого черновика. Это не восстановление системных файлов."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A verified ZIP of the draft and images is saved in Documents/RecoveryExports first. The old directory is retained in ArchivedDrafts. The editor will start with an empty draft. This does not restore system files."
+          }
+        }
+      }
+    },
+    "draftArchived": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Старый черновик сохранён в архиве и отдельном каталоге. Можно начать новый."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The old draft is preserved in the export and a separate directory. A fresh draft can now be started."
+          }
+        }
+      }
+    },
+    "draftSaveFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Черновик не сохранён. Проверьте диагностику восстановления перед следующими изменениями."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The draft was not saved. Check recovery diagnostics before making further changes."
+          }
+        }
+      }
+    },
+    "draftRetentionFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Черновик сохранён, но очистка старых резервных копий не завершена."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The draft was saved, but old recovery data could not be cleaned up."
+          }
+        }
+      }
+    },
+    "displayRecoveryRequired": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменение разрешения, восстановление системных настроек и перезапуск дисплея отключены. Независимое восстановление при чёрном экране, закрытом приложении и перезагрузке устройства пока не подтверждено."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changing resolution, restoring system settings, and restarting the display are disabled. Independent recovery with a black screen, terminated app, or device restart has not been validated."
+          }
+        }
+      }
+    },
+    "displayReadOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Безопасный режим дисплея"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read-only display safety mode"
+          }
+        }
+      }
+    },
+    "displayPresetNotProof": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Даже допустимый размер и совпадение с пресетом не доказывают совместимость с вашим устройством и версией iOS."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Even an in-range size or matching preset does not prove compatibility with your device and iOS build."
+          }
+        }
+      }
+    },
+    "displayReportedSize": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Размер, сообщаемый сейчас"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Currently reported dimensions"
+          }
+        }
+      }
+    },
+    "displayBackupTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Локальная копия"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local backup"
+          }
+        }
+      }
+    },
+    "displayBackupMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Локальная копия не найдена."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No local backup found."
+          }
+        }
+      }
+    },
+    "displayBackupInvalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Локальная копия не читается или имеет неподдерживаемый формат. Она не изменена."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The local backup is unreadable or has an unsupported format. It has not been changed."
+          }
+        }
+      }
+    },
+    "displayBackupUnverified": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копия читается как plist-словарь. Это подтверждает только формат, не происхождение или безопасное восстановление."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup can be read as a plist dictionary. This verifies format only, not provenance or safe restoration."
+          }
+        }
+      }
+    },
+    "displayBackupWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт не меняет систему и не разрешает восстановление. Копия может содержать настройки устройства; храните её в защищённом месте."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export does not modify the system or authorize restoration. The copy may contain device settings; store it somewhere protected."
+          }
+        }
+      }
+    },
+    "displayExportBackup": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспортировать непроверенную копию"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export unverified backup"
+          }
+        }
+      }
+    },
+    "displayRefreshBackup": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновить статус копии"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh backup status"
+          }
+        }
+      }
+    },
+    "displayBlackScreenHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если экран уже не отвечает, приложение может быть недоступно. Принудительная перезагрузка по инструкции Apple не гарантирует отмену системного твика. Если она не помогает, обратитесь в службу поддержки; не экспериментируйте на основном устройстве."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the screen is already unresponsive, the app may be unavailable. Apple's force-restart guidance does not guarantee reversal of a system tweak. If it does not help, contact support rather than experimenting on a primary device."
+          }
+        }
+      }
+    },
+    "displayPreviewTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предпросмотр разрешения"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resolution preview"
+          }
+        }
+      }
+    },
+    "displayPreviewDisclaimer": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это условный макет iPhone внутри Swiss Knife. Он не меняет настройки и не может предсказать чёрный экран или подтвердить совместимость выбранного размера. Системное применение недоступно."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is a stylized iPhone mock inside Swiss Knife. It does not change settings and cannot predict a black screen or establish compatibility of a selected size. System application is unavailable."
+          }
+        }
+      }
+    },
+    "displayPreviewPreset": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать пример размера"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a sample size"
+          }
+        }
+      }
+    },
+    "displayPreviewWidth": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ширина (px)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Width (px)"
+          }
+        }
+      }
+    },
+    "displayPreviewHeight": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Высота (px)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Height (px)"
+          }
+        }
+      }
+    },
+    "displayPreviewCurrent": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текущий размер"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reported size"
+          }
+        }
+      }
+    },
+    "displayPreviewCandidate": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предпросмотр"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview"
+          }
+        }
+      }
+    },
+    "displayPreviewApproximate": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Корпус и маска экрана сохраняют пропорции выбранной модели. Условная область размера кандидата вписывается по центру без растяжения, а исходные блоки не меняют разметку. Оранжевая рамка выделяет видимый фрагмент обрезанного блока; содержимое не заменяется цветом. Это проверка прямоугольных границ рисунка, не точная эмуляция iOS, выреза, шрифтов или безопасных областей."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The body and screen mask keep the selected model's proportions. The synthetic candidate viewport is fitted and centered without stretching; the sample blocks do not reflow. An orange outline marks a visible clipped fragment without replacing its content. This checks rectangular drawing boundaries, not exact iOS rendering, the cutout, fonts, or safe areas."
+          }
+        }
+      }
+    },
+    "displayPreviewInvalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для рисунка введите целые числа от 1 до 8192. Это ограничение вычислений предпросмотра, а не список безопасных разрешений."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For the drawing, enter whole numbers from 1 to 8192. This is a preview-computation limit, not a list of safe resolutions."
+          }
+        }
+      }
+    },
+    "displayPreviewReset": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбросить предпросмотр"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset preview"
+          }
+        }
+      }
+    },
+    "displayPreviewSystemApplyBlocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применение к системе заблокировано"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply to system is locked"
+          }
+        }
+      }
+    },
+    "displayPreviewDone": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готово"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "draftLoadBlocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось безопасно проверить черновик. Редактирование и автосохранение отключены."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This draft could not be verified safely. Editing and autosave are disabled."
+          }
+        }
+      }
+    },
+    "draftRevisionConflict": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранённый черновик или журнал изменился в другом сеансе. Автосохранение остановлено: существующий проект не перезаписан."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The saved draft or its journal changed in another session. Autosave stopped without overwriting the existing project."
+          }
+        }
+      }
+    },
+    "draftReloadAction": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перечитать сохранённый черновик"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload saved draft"
+          }
+        }
+      }
+    },
+    "draftReloadTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть сохранённую версию?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the saved version?"
+          }
+        }
+      }
+    },
+    "draftReloadWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Несохранённые изменения в текущем редакторе будут заменены сохранённым черновиком. Файлы сохранённой версии не будут изменены."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsaved changes in this editor will be replaced by the saved draft. The saved files will not be modified."
+          }
+        }
+      }
+    },
+    "deviceGuideOpen": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Памятка по восстановлению iPhone"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone recovery guide"
+          }
+        }
+      }
+    },
+    "deviceGuideLimitTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Важно: границы защиты"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Important: limits of protection"
+          }
+        }
+      }
+    },
+    "deviceGuideLimit": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если iOS не загружается, Swiss Knife не сможет восстановить iPhone. Не рассчитывайте на приложение как на средство отката системных изменений. Восстановление не гарантировано."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If iOS cannot start, Swiss Knife cannot recover the iPhone. Do not rely on the app to undo system changes. Recovery is not guaranteed."
+          }
+        }
+      }
+    },
+    "deviceGuideExternal": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заранее сохраните отдельную копию этой памятки на другом устройстве или компьютере. Внешняя версия доступна в README проекта, раздел App recovery."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep a copy of this guide on another device or computer in advance. The external version is linked in the project's README, under App recovery."
+          }
+        }
+      }
+    },
+    "deviceGuideBackupTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "До возникновения проблемы"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before anything goes wrong"
+          }
+        }
+      }
+    },
+    "deviceGuideBackup": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Регулярно создавайте резервную копию iPhone в iCloud или на компьютере и проверяйте дату последней успешной копии. Копии внутри Swiss Knife не заменяют резервную копию устройства."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back up your iPhone regularly to iCloud or a computer and check when the last successful backup was made. Swiss Knife’s local copies are not a device backup."
+          }
+        }
+      }
+    },
+    "deviceGuideBackupLink": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple: резервное копирование"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple: back up your iPhone"
+          }
+        }
+      }
+    },
+    "deviceGuideRestartTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Если iPhone не отвечает"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. If your iPhone is unresponsive"
+          }
+        }
+      }
+    },
+    "deviceGuideRestart": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попробуйте принудительный перезапуск по инструкции Apple для вашей модели. Это не откатывает системные изменения."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try a force restart using Apple’s instructions for your model. Restarting does not undo system changes."
+          }
+        }
+      }
+    },
+    "deviceGuideRestartLink": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple: принудительный перезапуск"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple: force restart"
+          }
+        }
+      }
+    },
+    "deviceGuideUpdateTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Если перезапуск не помог"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. If restarting did not help"
+          }
+        }
+      }
+    },
+    "deviceGuideUpdate": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Используйте официальный режим восстановления с компьютером: Finder на Mac или «Устройства Apple» (Apple Devices) на Windows. Если предложен выбор, сначала выберите «Обновить» (Update), а не «Восстановить» (Restore). Это попытка переустановить iOS без стирания данных, не гарантия их сохранения. Текущая версия iOS может измениться."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Apple's recovery mode with a computer: Finder on a Mac or Apple Devices on Windows. If offered a choice, try Update before Restore. Update attempts to reinstall iOS without erasing data; it cannot guarantee data preservation. Your current iOS version may change."
+          }
+        }
+      }
+    },
+    "deviceGuideModeLink": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple: вход в режим восстановления"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple: entering recovery mode"
+          }
+        }
+      }
+    },
+    "deviceGuideUpdateLink": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple: обновление через экран восстановления"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple: update from the recovery screen"
+          }
+        }
+      }
+    },
+    "deviceGuideRestoreTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. Если обновление не помогло"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. If updating did not help"
+          }
+        }
+      }
+    },
+    "deviceGuideRestore": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановление (Restore) может стереть все данные с iPhone. Не выбирайте его, пока не осознали последствия и не проверили, доступна ли резервная копия."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore can erase all data on the iPhone. Do not choose it until you understand the consequences and have checked whether a backup is available."
+          }
+        }
+      }
+    },
+    "deviceGuideSupport": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если обновление или восстановление не удаётся, обратитесь в службу поддержки Apple. Эта памятка не запускает никаких действий на устройстве."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If updating or restoring fails, contact Apple Support. This guide does not initiate any device actions."
+          }
+        }
+      }
+    },
+    "deviceGuideSupportLink": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Связаться со службой поддержки Apple"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contact Apple Support"
+          }
+        }
+      }
+    },
+    "deviceGuideBlackScreenLink": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple: чёрный экран или iPhone не отвечает"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple: black screen or unresponsive iPhone"
+          }
+        }
+      }
+    },
+    "draftIntegrityRecoveryHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Черновик без проверяемых SHA-256 не обновляется автоматически. Закройте и снова откройте Swiss Knife. На экране восстановления, до обычного запуска, выберите «Экспортировать резервные копии черновика» и скопируйте ZIP из Documents/RecoveryExports через «Файлы». Если нужен новый проект, используйте «Сохранить архив и начать новый черновик»; архив сохраняет имеющиеся байты, но не подтверждает, что повреждённое изображение было исходным. Экспорт включает сохранённые файлы, а не правки, оставшиеся только в памяти."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A draft without verifiable SHA-256 checksums is not migrated automatically. Close and reopen Swiss Knife. Before normal startup, choose Export draft recovery backups and copy the ZIP from Documents/RecoveryExports using Files. To start over, choose Archive and start a fresh draft; the archive preserves available bytes but does not prove a damaged image is the original. Only saved files, not edits held solely in memory, are included in the export."
+          }
+        }
+      }
+    },
+    "draftIntegrityLegacy": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Старый формат черновика не содержит проверяемых контрольных сумм. Автоматическое обновление не выполнено."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The previous draft format has no verifiable checksums. No automatic migration was performed."
+          }
+        }
+      }
+    },
+    "draftIntegrityFormat": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Версия формата черновика или перечень контрольных сумм недействительны."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The draft format version or checksum manifest is invalid."
+          }
+        }
+      }
+    },
+    "draftIntegrityMismatch": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SHA-256 сохранённого изображения не совпадает с контрольной суммой в черновике. Исходная версия могла быть повреждена или подменена."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The saved image does not match the SHA-256 checksum in the draft. The original image may have been damaged or replaced."
+          }
+        }
+      }
+    },
+    "draftIntegrityMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранённое изображение отсутствует или пустое. Черновик не открыт."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A saved image is missing or empty. The draft was not opened."
+          }
+        }
+      }
+    },
+    "displayPreviewDemoReference": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Условный пример"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo reference"
+          }
+        }
+      }
+    },
+    "displayPreviewDemoWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текущие размеры недоступны. Сравнение использует условную область 1170 × 2532, не данные устройства."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reported dimensions are unavailable. Comparison uses a synthetic 1170 × 2532 reference, not device data."
+          }
+        }
+      }
+    },
+    "displayPreviewFullScreen": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Полноэкранный предпросмотр"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full-screen preview"
+          }
+        }
+      }
+    },
+    "displayPreviewCompare": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнить рисунки"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare drawings"
+          }
+        }
+      }
+    },
+    "displayPreviewAspect": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропорции"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aspect ratio"
+          }
+        }
+      }
+    },
+    "displayPreviewRelativeSize": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ш × В от примера"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W × H vs reference"
+          }
+        }
+      }
+    },
+    "displayPreviewFullyVisible": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Целиком"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fully visible"
+          }
+        }
+      }
+    },
+    "displayPreviewPartial": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Частично"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partial"
+          }
+        }
+      }
+    },
+    "displayPreviewOutside": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вне"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outside"
+          }
+        }
+      }
+    },
+    "displayPreviewFitClipping": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Некоторые блоки условного интерфейса обрезаны или скрыты."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some sample interface blocks are clipped or outside the drawing."
+          }
+        }
+      }
+    },
+    "displayPreviewFitAll": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все блоки примера видимы. Это не проверка безопасности iOS."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All sample blocks are visible. This is not an iOS safety check."
+          }
+        }
+      }
+    },
+    "displaySampleHeading": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пример"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sample"
+          }
+        }
+      }
+    },
+    "displaySampleSearch": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поиск"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search"
+          }
+        }
+      }
+    },
+    "displaySampleFeature": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Карточка примера"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sample card"
+          }
+        }
+      }
+    },
+    "displaySampleCopyPrimary": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пример текста"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Example text"
+          }
+        }
+      }
+    },
+    "displaySampleCopySecondary": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вторая строка"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Second line"
+          }
+        }
+      }
+    },
+    "displaySampleNavigation": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Главная · Меню"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home · Menu"
+          }
+        }
+      }
+    },
+    "displayHomeModel": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Модель макета"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mock model"
+          }
+        }
+      }
+    },
+    "displayHomeModelReference": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эталон модели (px)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model reference (px)"
+          }
+        }
+      }
+    },
+    "displayHomeModelDisclaimer": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Модель и размеры взяты как визуальные ориентиры из спецификаций Apple. Выбор модели не определяет это устройство и не является перечнем допустимых разрешений iOS."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Models and dimensions are visual references from Apple specifications. Selecting a model does not identify this device or list valid iOS resolutions."
+          }
+        }
+      }
+    },
+    "displayHomeAppleSpecs": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спецификации Apple"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple technical specifications"
+          }
+        }
+      }
+    },
+    "displayHomeMatchModel": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Размер модели"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model size"
+          }
+        }
+      }
+    },
+    "displayHomeHalf": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Половина размера"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Half-size example"
+          }
+        }
+      }
+    },
+    "displayHomeLandscape": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Горизонтальный пример"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landscape example"
+          }
+        }
+      }
+    },
+    "displayHomeBefore": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "До (эталон)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before (reference)"
+          }
+        }
+      }
+    },
+    "displayHomeAfter": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "После (макет)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After (mock)"
+          }
+        }
+      }
+    },
+    "displayHomeShortWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Условный макет, не прогноз чёрного экрана."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visual mock, not a black-screen prediction."
+          }
+        }
+      }
+    },
+    "displayHomeIcon0": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сообщения"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages"
+          }
+        }
+      }
+    },
+    "displayHomeIcon1": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Камера"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera"
+          }
+        }
+      }
+    },
+    "displayHomeIcon2": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фото"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photos"
+          }
+        }
+      }
+    },
+    "displayHomeIcon3": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Календарь"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar"
+          }
+        }
+      }
+    },
+    "displayHomeIcon4": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Карты"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maps"
+          }
+        }
+      }
+    },
+    "displayHomeIcon5": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Погода"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weather"
+          }
+        }
+      }
+    },
+    "displayHomeIcon6": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clock"
+          }
+        }
+      }
+    },
+    "displayHomeIcon7": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметки"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes"
+          }
+        }
+      }
+    },
+    "displayHomeIcon8": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Почта"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mail"
+          }
+        }
+      }
+    },
+    "displayHomeIcon9": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Музыка"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music"
+          }
+        }
+      }
+    },
+    "displayHomeIcon10": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книги"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Books"
+          }
+        }
+      }
+    },
+    "displayHomeIcon11": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файлы"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files"
+          }
+        }
+      }
+    },
+    "displayHomeIcon12": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Счёт"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calculator"
+          }
+        }
+      }
+    },
+    "displayHomeIcon13": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Компас"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compass"
+          }
+        }
+      }
+    },
+    "displayHomeIcon14": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Здоровье"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Health"
+          }
+        }
+      }
+    },
+    "displayHomeIcon15": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
+    "displayHomeIcon16": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дела"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminders"
+          }
+        }
+      }
+    },
+    "displayHomeIcon17": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кошелёк"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wallet"
+          }
+        }
+      }
+    },
+    "displayHomeIcon18": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новости"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "News"
+          }
+        }
+      }
+    },
+    "displayHomeIcon19": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Магазин"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shop"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

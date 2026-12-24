@@ -34,6 +34,23 @@ Swiss Knife is a feature-rich, modular iOS customization toolbox designed to emp
 
 ---
 
+## App recovery
+
+Cold launches first open an app recovery/startup screen. The normal interface starts
+only after explicit user action and a verified startup-journal write. External package
+opens save a separate copy and do not automatically apply it. See
+[app recovery behavior, tests, and limitations](docs/APP_RECOVERY.md).
+The protection layer also validates archive extraction, journals wallpaper editor draft
+saves, preserves verified local backups, and provides conflict-aware draft restore and
+export. See [coverage and limitations](docs/OPERATION_SAFETY.md). Reviewed beta builds
+require explicit selection and approval of the current commit; forks are not combined
+automatically. This is not system-wide safe mode, automatic system tweak rollback, or
+boot-loop protection.
+
+**Keep this outside the app:** [iPhone recovery guide / Памятка по восстановлению iPhone (EN/RU)](docs/IPHONE_RECOVERY.md).
+Save a copy on a separate device before you need it. It links to Apple's official
+recovery instructions and does not automate system recovery.
+
 ## Supported Engines & iOS Versions
 All exploit engines and features in Swiss Knife are unified under a dynamic capability resolver supporting **iOS 15.0 – 27.3**:
 
@@ -62,7 +79,7 @@ Swiss Knife is structured into several robust architectural layers:
 
 ### 2. Passcode Editor & Theme Engine (`Features/Passcode/`)
 - **Interactive Button Studio**: Fully renders individual passcode buttons (`1`-`9`, `0`, delete, cancel) with custom zoom, rotation, stretching (`stretchX`/`stretchY`), and offset controls (`verticalBlockSpacing`, `horizontalBlockSpacing`).
-- **Custom Resolution & Preview Badge**: Supports live saved/persistent custom resolutions (with manual width/height inputs and offset steppers) and displays a localized badge (`"Custom"` / `«Кастом»`).
+- **Read-only Display Safety**: Shows a local schematic comparison of current and proposed dimensions, and allows inspection/export of an unverified local display backup. Custom system resolution writes, restoration and display restarts are disabled until independent recovery is validated.
 - **TelephonyUI Integration**: Automatically scans and extracts button assets from system TelephonyUI directories (`/System/Library/PrivateFrameworks/TelephonyUI.framework`), assembling custom `.passthm` archives or deploying directly.
 
 ### 3. Wallpaper & Media Engine (`Features/Wallpapers/`)
@@ -114,8 +131,8 @@ Swiss Knife is structured into several robust architectural layers:
 - [leminlimez](https://github.com/leminlimez) — Cowabunga-explore-repo icon themes catalogue.
 
 ### Resolution Feature References & Credits
-- [Jond-ie/ResSet27](https://github.com/Jond-ie/ResSet27) — reference implementation and inspiration for the screen resolution override, persistence and restore logic.
-- [sourcelocation/ResSet16](https://github.com/sourcelocation/ResSet16) — original custom resolution plist write and daemon restart approach used as the basis for the jailbreak/Root resolution flow.
+- [Jond-ie/ResSet27](https://github.com/Jond-ie/ResSet27) — historical inspiration for the display feature (system writes are disabled in this revision).
+- [sourcelocation/ResSet16](https://github.com/sourcelocation/ResSet16) — historical display feature reference (no restart or system write is available in this revision).
 
 ### Special Thanks
 - [mapix3](https://github.com/mapix3) — huge thanks for helping implement the depth effect for wallpapers on iOS 27.

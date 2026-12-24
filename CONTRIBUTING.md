@@ -50,57 +50,40 @@ git push origin feature/my-new-feature
 3. Describe **what** you changed, **why**, and **how to test** it.
 4. Press **Create pull request**.
 
-That's it — automation takes over from here.
+CI and review are separate steps; publication is not automatic.
 
 ## What happens after you open a PR
 
-1. **Individual build** — the `Build IPA` workflow builds your PR and uploads an unsigned IPA as an Actions artifact (Actions → Build IPA → latest run → Artifacts).
-2. **Automatic beta** — the `Beta Build` workflow automatically merges **all open, non-draft Pull Requests** (oldest first) **and every fork that has new commits** into a temporary `beta` branch:
-   - PRs that merge cleanly are combined into one build.
-   - **You don't even have to open a PR:** if your fork's default branch (`main`) has commits that are not in the upstream `main` yet, your fork is detected automatically and merged into the beta too. Forks are rescanned every 30 minutes, and on every push to `main` / PR update.
-   - **Every new/changed contribution is compiled individually first** (in parallel). Only the ones that compile are merged into the combined beta.
-   - PRs or forks with merge conflicts are skipped and listed in the release notes.
-   - The release notes are generated automatically and contain:
-     - **What changed since the latest stable release** — commit list, diff stats and a compare link (e.g. `v1.2...beta`);
-     - **✅ Included in this beta** — nicknames of forks/PRs that compiled and were merged;
-     - **❌ Did not compile (excluded)** — nicknames of forks/PRs whose individual build failed, with short compiler error lines;
-     - **⚠️ Skipped** — contributions skipped because of merge conflicts or fetch errors.
-   - The combined IPA is built and published as a **Pre-release** on the [Releases page](https://github.com/werpon2k16/swiss-knife/releases) with the title `Beta build #N — community PRs & forks`.
-   - The beta pre-release is always at the **top** of the Releases page and is clearly marked **Pre-release**. The stable release keeps the **Latest** badge.
-   - Only one beta release is kept at a time; the previous one is deleted automatically. If nothing changed since the last beta, no duplicate build is made.
-3. **Review and polish** — the maintainer downloads the beta, tests it, and takes the best changes into `main` (polishing or dropping anything unnecessary). Merged/closed PRs and forks without new commits disappear from the next beta build automatically.
-4. **Release** — when `main` is ready, a stable release is published with a `v*` tag via the `Release IPA` workflow.
+1. **PR CI** runs the safety/policy tests, builds an unsigned IPA, and uploads an artifact.
+   These ordinary PR artifacts are untrusted test builds, not reviewed releases.
+2. **Review** comes before beta admission. A non-draft PR targeting `main` needs the
+   `beta-approved` label and an independent reviewer with write/maintain/admin permission
+   approving its exact current commit. `skip-beta`, stale approval, or an outstanding
+   trusted changes-requested review blocks admission. New commits require new approval.
+3. **Manual beta**: a maintainer starts `Beta Build` with that PR number. It builds only
+   the approved SHA with read-only permissions and rechecks approval in a separate trusted
+   job afterward. Forks are not scanned or merged automatically. There is no merge-all
+   beta branch and no automatic pre-release publication or old-release deletion.
+4. **Device validation**: inspect the SHA-named artifact and the final recheck result.
+   If approval was revoked or the head moved, do not distribute the earlier artifact.
+   A passing build is not proof of device safety.
+5. **Stable release** uses a `v*` tag reachable from `main`, after safety/policy tests.
+   Configure branch protection and required reviews on `main`; the workflow alone cannot
+   enforce how commits reach that branch. Keep device validation separate from CI.
 
-### Tips for forks (without a PR)
+The reviewed beta workflow requires another trusted reviewer; self-approval is not
+accepted. Missing API permissions or unavailable review data block admission.
 
-- Only the fork's **default branch** is scanned. If your work is not ready, keep it on a separate branch or keep a **Draft** PR open — then it won't be auto-merged into the beta.
-- Rebase or merge upstream `main` into your fork regularly to avoid conflicts. A fork that conflicts with `main` or another contribution is skipped (and listed in the release notes).
-- If your fork does not compile, it is excluded from the combined beta and listed under **❌ Did not compile** in the release notes (with a short error snippet); the rest of the contributions are still published.
-- A fork is included even without a PR, so make sure your `main` only contains changes you want to share.
+Run checks locally with Swift 6.2+ and Python 3:
 
-### Opting out of the beta
-
-- Keep your PR as a **Draft** while it is work-in-progress.
-- Add the **`skip-beta`** label to your PR if you don't want it included in the combined beta build. A `skip-beta` PR from a fork's default branch also excludes that fork from the automatic fork scan.
-- Without a PR: keep changes off your fork's default branch.
-
-### Notes
-
-- The `beta` branch is force-pushed on every run — **never open PRs against `beta` or commit to it directly**. Always target `main`.
-- A beta build contains untrusted, automatically combined changes. Test it on a spare device.
-- Beta builds are unsigned, just like the regular CI artifacts.
-
-## For maintainers: promoting beta changes
-
-```bash
-git fetch origin
-git checkout -b polish origin/beta
-# review, polish, remove unnecessary parts
-git push origin polish
-# open a PR into main or merge directly when ready
+```sh
+swift test
+python3 -m unittest discover -s Tests/Policy -v
 ```
 
-After merging to `main`, the `Beta Build` workflow re-runs and removes the merged PRs from the beta build.
+See [protection coverage and remaining work](docs/OPERATION_SAFETY.md) before changing
+write, backup, cleanup, or restore behavior. New system operations must not be described
+as recoverable merely because an original file was copied.
 
 ## What we welcome
 

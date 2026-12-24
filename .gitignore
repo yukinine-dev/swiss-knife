@@ -20,3 +20,6 @@ __pycache__/
 *.pyc
 *.swp
 *~
+# Standalone app safety tests
+.build/
+.swiftpm/
