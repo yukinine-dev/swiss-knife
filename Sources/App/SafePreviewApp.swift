@@ -107,7 +107,7 @@ private final class HarnessModel: ObservableObject {
             let version = 4
             let appVersion = "4.0"
             let appLocalSource = "b4958a3cb8f282c6fe9ae15d014934e6c6490aa9"
-            let displayPreviewSource = "6e47f3763630a8c5bedd1d300c9c40e20e8ac23c"
+            let displayPreviewSource = "61c265482425d1a4d9b42e47a0d204a90fbc7ce5"
             let width: Int
             let height: Int
             let passEntries: Int
@@ -468,6 +468,11 @@ private struct StandaloneHomePanel: View {
             }
             if let selected {
                 let layout = DisplayHomeLayout(model: model, viewport: selected)
+                let fit = layout.report
+                Text("Fully visible: \(fit.fullyVisible)/\(fit.total) · Partial: \(fit.partiallyVisible) · Outside: \(fit.outside)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundColor(fit.hasClipping ? .orange : .secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 DisplayHomeCanvas(layout: layout, labels: Self.labels, onLayout: { drawing in
                     onLayout?(layout, drawing)
                 })
@@ -545,8 +550,6 @@ private struct StandaloneHomeSummary: View {
                 .font(.caption.weight(.medium).monospacedDigit())
             Text(String(format: "W × H vs reference: %.2f%% × %.2f%%", layout.relativeWidthPercent, layout.relativeHeightPercent))
                 .font(.caption.monospacedDigit())
-            Text("Fully visible: \(fit.fullyVisible)/\(fit.total) · Partial: \(fit.partiallyVisible) · Outside: \(fit.outside)")
-                .font(.caption)
             Text(fit.hasClipping ? "Sample regions clipped or outside." : "All sample regions visible. Not an iOS safety check.")
                 .font(.caption.weight(.medium))
                 .foregroundColor(fit.hasClipping ? .orange : .secondary)
@@ -574,7 +577,7 @@ private struct StandaloneHomeFullScreen: View {
                         Label("System application is unavailable", systemImage: "lock.fill").font(.headline)
                         Text("Visual mock, not a black-screen prediction.").font(.caption)
                         StandaloneHomePanel(model: $model, widthText: $widthText, heightText: $heightText, showAfter: $showAfter,
-                                            drawingHeight: max(260, min(680, proxy.size.height - 250)),
+                                            drawingHeight: max(260, min(680, proxy.size.height - 288)),
                                             allowChecks: allowChecks, onCheck: onCheck, onLayout: onLayout)
                     }
                     .padding()
@@ -819,13 +822,27 @@ private struct DisplayHomeCanvas: View {
 
     private func drawText(_ value: String, in rect: CGRect, color: Color,
                           weight: Font.Weight = .regular, maximum: CGFloat, context: GraphicsContext) {
-        let estimate = max(1, CGFloat(value.count) * 0.55)
-        let pointSize = min(maximum, rect.height * 0.83, rect.width * 0.97 / estimate)
-        guard pointSize >= 2 else { return }
+        // Fit the actual resolved glyphs, not an estimated character width.
+        // Measure the full label before the outer viewport clip. Thus short
+        // and long labels fit at reference size; only genuine viewport crops
+        // hide fragments in the candidate drawing.
+        let available = CGSize(width: rect.width * 0.92, height: rect.height * 0.92)
+        let measureLimit = CGSize(width: 4096, height: 4096)
+        var pointSize = min(maximum, rect.height * 0.72)
         var c = context
         c.clip(to: Path(rect))
-        c.draw(Text(value).font(.system(size: pointSize, weight: weight)).foregroundColor(color),
-               at: CGPoint(x: rect.midX, y: rect.midY))
+        for _ in 0..<4 {
+            guard pointSize.isFinite, pointSize >= 2 else { return }
+            let resolved = c.resolve(Text(value).font(.system(size: pointSize, weight: weight)).foregroundColor(color))
+            let measured = resolved.measure(in: measureLimit)
+            guard measured.width.isFinite, measured.height.isFinite,
+                  measured.width > 0, measured.height > 0 else { return }
+            if measured.width <= available.width && measured.height <= available.height {
+                c.draw(resolved, at: CGPoint(x: rect.midX, y: rect.midY))
+                return
+            }
+            pointSize *= min(0.90, min(available.width / measured.width, available.height / measured.height) * 0.94)
+        }
     }
 
     private func drawSymbol(_ name: String, in rect: CGRect, color: Color,

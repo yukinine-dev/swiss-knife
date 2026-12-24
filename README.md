@@ -71,7 +71,7 @@ or exhaust memory.
 The app-local transaction and draft reader implementations are from reviewed
 app-local safety commit `b4958a3cb8f282c6fe9ae15d014934e6c6490aa9`, with only
 Apple-platform imports. The geometry is copied byte-for-byte from reviewed
-app-local preview commit `6e47f3763630a8c5bedd1d300c9c40e20e8ac23c`. The isolated vector phone Canvas
+app-local preview commit `61c265482425d1a4d9b42e47a0d204a90fbc7ce5`. The isolated vector phone Canvas
 copies the exact same drawing code. The startup journal remains the previously
 reviewed app-local implementation. The release target omits all unrelated components.
 

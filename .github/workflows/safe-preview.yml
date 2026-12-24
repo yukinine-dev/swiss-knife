@@ -113,7 +113,7 @@ jobs:
                       "readback-error", "interrupted-startup", "stale-editor", "same-size-png", "legacy-draft",
                       "home-reference", "home-crop", "home-models", "home-extremes", "home-selected"}
           assert r["version"] == 4 and r["appVersion"] == "4.0" and r["failEntries"] == 0 and r["passEntries"] == len(expected), r
-          assert r["displayPreviewSource"] == "6e47f3763630a8c5bedd1d300c9c40e20e8ac23c"
+          assert r["displayPreviewSource"] == "61c265482425d1a4d9b42e47a0d204a90fbc7ce5"
           assert {e["caseID"] for e in r["results"] if e["status"] == "PASS"} == expected, r
           marker = json.loads(presented.read_text())
           assert marker["appVersion"] == "4.0" and marker["mode"] == mode, marker
