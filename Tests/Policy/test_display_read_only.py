@@ -53,28 +53,34 @@ class DisplayReadOnlyPolicyTests(unittest.TestCase):
 
     def test_full_screen_preview_is_only_bounded_synthetic_drawing(self):
         view = (ROOT / "Swiss Knife/Features/Resolution/ResolutionView.swift").read_text()
-        self.assertIn(".fullScreenCover(item: $fullScreenPreview)", view)
-        self.assertIn("DisplayPreviewLayout(reference:", view)
-        self.assertIn("displayPreviewDemoWarning", view)
+        self.assertIn(".fullScreenCover(isPresented: $fullScreenPreview)", view)
+        self.assertIn("DisplayHomeLayout(model:", view)
+        self.assertIn("DisplayPhoneModel.allCases", view)
         self.assertIn("displayPreviewFitClipping", view)
         self.assertIn("displayPreviewFitAll", view)
-        preview = view.split("private struct DisplayPreviewSelection", 1)[1].split(
+        preview = view.split("private struct DisplayHomePreviewPanel", 1)[1].split(
             "nonisolated struct DisplayBackupDocument", 1
         )[0]
         self.assertIn("Canvas { context, canvasSize in", preview)
         self.assertIn("layout.drawing(maxWidth:", preview)
         self.assertIn("displayPreviewSystemApplyBlocked", preview)
         self.assertIn("displayPreviewDisclaimer", preview)
+        self.assertIn("displayHomeShortWarning", preview)
+        self.assertIn("DisplayHomeCanvas(layout:", preview)
+        self.assertIn("sample.stroke", preview)
         for forbidden in ("ResolutionManager", "SwissKnifeManager", "UIScreen", "FileManager",
                           "UserDefaults", "UIGraphics", "UIImage", ".write(to:", ".applyChanges("):
             self.assertNotIn(forbidden, preview)
 
     def test_full_screen_preview_messages_are_localized_and_do_not_claim_safety(self):
         strings = json.loads((ROOT / "Swiss Knife/Resources/Recovery.xcstrings").read_text())["strings"]
-        for key in ("displayPreviewFullScreen", "displayPreviewDemoWarning", "displayPreviewCompare",
-                    "displayPreviewAspect", "displayPreviewRelativeSize", "displayPreviewFullyVisible",
+        for key in ("displayPreviewFullScreen", "displayHomeModel", "displayHomeModelReference",
+                    "displayHomeModelDisclaimer", "displayHomeBefore", "displayHomeAfter",
+                    "displayHomeHalf", "displayHomeAppleSpecs", "displayHomeShortWarning",
+                    "displayPreviewCompare", "displayPreviewRelativeSize", "displayPreviewFullyVisible",
                     "displayPreviewPartial", "displayPreviewOutside", "displayPreviewFitClipping",
-                    "displayPreviewFitAll", "displayPreviewDisclaimer", "displayPreviewApproximate"):
+                    "displayPreviewFitAll", "displayPreviewDisclaimer", "displayPreviewApproximate",
+                    *[f"displayHomeIcon{i}" for i in range(20)]):
             for language in ("ru", "en"):
                 self.assertTrue(strings[key]["localizations"][language]["stringUnit"]["value"].strip())
         self.assertIn("не может предсказать чёрный экран",

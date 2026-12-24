@@ -1027,13 +1027,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Это локальный рисунок условного интерфейса. Он не меняет настройки iPhone и не может предсказать чёрный экран или подтвердить совместимость выбранного размера. Системное применение недоступно."
+            "value": "Это условный макет iPhone внутри Swiss Knife. Он не меняет настройки и не может предсказать чёрный экран или подтвердить совместимость выбранного размера. Системное применение недоступно."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This is a local drawing of a generic interface. It does not change iPhone settings and cannot predict a black screen or establish compatibility of a selected size. System application is unavailable."
+            "value": "This is a stylized iPhone mock inside Swiss Knife. It does not change settings and cannot predict a black screen or establish compatibility of a selected size. System application is unavailable."
           }
         }
       }
@@ -1129,13 +1129,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Одинаковые условные блоки закреплены у верхнего левого угла исходной области, без адаптации к выбранным пропорциям. Оранжевый фрагмент означает обрезанный блок, блоки за пределами рисунка не показаны. Это проверка границ блоков примера, не поведение iOS."
+            "value": "Корпус и маска экрана сохраняют пропорции выбранной модели. Условная область размера кандидата вписывается по центру без растяжения, а исходные блоки не меняют разметку. Оранжевая рамка выделяет видимый фрагмент обрезанного блока; содержимое не заменяется цветом. Это проверка прямоугольных границ рисунка, не точная эмуляция iOS, выреза, шрифтов или безопасных областей."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The same sample blocks are anchored to the top-left of the reference area, without adapting to the selected proportions. Orange shows a clipped fragment; blocks outside the drawing are not shown. This checks sample block boundaries, not iOS behavior."
+            "value": "The body and screen mask keep the selected model's proportions. The synthetic candidate viewport is fitted and centered without stretching; the sample blocks do not reflow. An orange outline marks a visible clipped fragment without replacing its content. This checks rectangular drawing boundaries, not exact iOS rendering, the cutout, fonts, or safe areas."
           }
         }
       }
@@ -1986,6 +1986,516 @@
           "stringUnit": {
             "state": "translated",
             "value": "Home · Menu"
+          }
+        }
+      }
+    },
+    "displayHomeModel": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Модель макета"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mock model"
+          }
+        }
+      }
+    },
+    "displayHomeModelReference": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эталон модели (px)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model reference (px)"
+          }
+        }
+      }
+    },
+    "displayHomeModelDisclaimer": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Модель и размеры взяты как визуальные ориентиры из спецификаций Apple. Выбор модели не определяет это устройство и не является перечнем допустимых разрешений iOS."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Models and dimensions are visual references from Apple specifications. Selecting a model does not identify this device or list valid iOS resolutions."
+          }
+        }
+      }
+    },
+    "displayHomeAppleSpecs": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спецификации Apple"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple technical specifications"
+          }
+        }
+      }
+    },
+    "displayHomeMatchModel": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Размер модели"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model size"
+          }
+        }
+      }
+    },
+    "displayHomeHalf": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Половина размера"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Half-size example"
+          }
+        }
+      }
+    },
+    "displayHomeLandscape": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Горизонтальный пример"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landscape example"
+          }
+        }
+      }
+    },
+    "displayHomeBefore": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "До (эталон)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before (reference)"
+          }
+        }
+      }
+    },
+    "displayHomeAfter": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "После (макет)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After (mock)"
+          }
+        }
+      }
+    },
+    "displayHomeShortWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Условный макет, не прогноз чёрного экрана."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visual mock, not a black-screen prediction."
+          }
+        }
+      }
+    },
+    "displayHomeIcon0": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сообщения"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages"
+          }
+        }
+      }
+    },
+    "displayHomeIcon1": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Камера"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera"
+          }
+        }
+      }
+    },
+    "displayHomeIcon2": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фото"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photos"
+          }
+        }
+      }
+    },
+    "displayHomeIcon3": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Календарь"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar"
+          }
+        }
+      }
+    },
+    "displayHomeIcon4": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Карты"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maps"
+          }
+        }
+      }
+    },
+    "displayHomeIcon5": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Погода"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weather"
+          }
+        }
+      }
+    },
+    "displayHomeIcon6": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clock"
+          }
+        }
+      }
+    },
+    "displayHomeIcon7": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметки"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes"
+          }
+        }
+      }
+    },
+    "displayHomeIcon8": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Почта"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mail"
+          }
+        }
+      }
+    },
+    "displayHomeIcon9": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Музыка"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music"
+          }
+        }
+      }
+    },
+    "displayHomeIcon10": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книги"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Books"
+          }
+        }
+      }
+    },
+    "displayHomeIcon11": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файлы"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files"
+          }
+        }
+      }
+    },
+    "displayHomeIcon12": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Счёт"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calculator"
+          }
+        }
+      }
+    },
+    "displayHomeIcon13": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Компас"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compass"
+          }
+        }
+      }
+    },
+    "displayHomeIcon14": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Здоровье"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Health"
+          }
+        }
+      }
+    },
+    "displayHomeIcon15": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
+    "displayHomeIcon16": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дела"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminders"
+          }
+        }
+      }
+    },
+    "displayHomeIcon17": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кошелёк"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wallet"
+          }
+        }
+      }
+    },
+    "displayHomeIcon18": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новости"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "News"
+          }
+        }
+      }
+    },
+    "displayHomeIcon19": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Магазин"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shop"
           }
         }
       }
