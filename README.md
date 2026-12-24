@@ -49,8 +49,10 @@ The workflow checks the exact tree before running tests and building one unsigne
 iPhoneOS application. Its distinct bundle ID is `dev.yukinine.swissknife.safepreview`.
 It verifies executable architecture, public linked system/runtime libraries,
 exact IPA payload, version/build and Info.plist before uploading the IPA and SHA-256
-checksum. If an iPhone simulator is available, the isolated smoke launch must pass
-before upload; if unavailable the workflow reports that simulator launch is unverified.
+checksum. The verified build artifact is uploaded independently of hosted simulator
+boot availability. The subsequent simulator-only smoke launch must pass if a device
+can boot; a genuine smoke-test failure is not an approved test release. If a hosted
+simulator is unavailable or cannot boot, the workflow reports that UI launch is unverified.
 
 The unsigned IPA is a testing artifact, not a signed deployment or App Store build.
 Physical-device installation/signing, UI behavior on physical hardware, actual power
