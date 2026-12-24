@@ -29,7 +29,8 @@ final class SyntheticHarnessTests: XCTestCase {
         for result in [
             try harness.testInsufficientSpace(), try harness.testInterruptedSave(),
             try harness.testDamagedAsset(), try harness.testMissingAsset(),
-            try harness.testReadbackFailure(), try harness.testLocalStartupJournal()
+            try harness.testReadbackFailure(), try harness.testLocalStartupJournal(),
+            try harness.testStaleEditor(), try harness.testSameSizeImageSubstitution(), try harness.testLegacyDraft()
         ] {
             XCTAssertTrue(result.hasPrefix("PASS:"), result)
             XCTAssertEqual(try harness.reopen(), original)
@@ -37,4 +38,30 @@ final class SyntheticHarnessTests: XCTestCase {
         let cases = root.appendingPathComponent("SyntheticCases")
         XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: cases.path).isEmpty)
     }
+
+    func testV2LeavesExistingV1SyntheticBytesUntouched() throws {
+        let v1 = root.appendingPathComponent("SyntheticDraft", isDirectory: true)
+        try FileManager.default.createDirectory(at: v1, withIntermediateDirectories: true)
+        let oldProject = v1.appendingPathComponent("project.json")
+        let oldImage = v1.appendingPathComponent("D7F9B6AA-21BF-42E8-8589-ED72D0C27E6A.image")
+        let legacy = Data(#"{"width":390,"height":844,"asset":"D7F9B6AA-21BF-42E8-8589-ED72D0C27E6A"}"#.utf8)
+        let fixture = Data("SAFE-PREVIEW-SYNTHETIC-ASSET".utf8)
+        try legacy.write(to: oldProject)
+        try fixture.write(to: oldImage)
+        let harness = try SyntheticHarness(root: root)
+        _ = try harness.createOrReopen()
+        _ = try harness.save(width: 420, height: 900)
+        XCTAssertEqual(try Data(contentsOf: oldProject), legacy)
+        XCTAssertEqual(try Data(contentsOf: oldImage), fixture)
+    }
+
+    func testStaleAndIntegrityButtonsUseTheActualSaveAndReopenMethods() throws {
+        let harness = try SyntheticHarness(root: root)
+        let original = try harness.createOrReopen()
+        for result in [try harness.testStaleEditor(), try harness.testSameSizeImageSubstitution(), try harness.testLegacyDraft()] {
+            XCTAssertTrue(result.hasPrefix("PASS:"), result)
+            XCTAssertEqual(try harness.reopen(), original)
+        }
+    }
+
 }

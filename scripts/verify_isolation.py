@@ -47,7 +47,9 @@ def verify_tree():
         imports = set(re.findall(r"^\s*(?:@testable\s+)?import\s+(\w+)", text, re.M))
         require(imports <= IMPORTS, f"Unexpected imports in {path}: {imports-IMPORTS}")
         for forbidden in ("@_silgen_name", "dlopen(", "dlsym(", "mach_vm_", "task_for_pid(",
-                          "Process(", "/System/", "/var/mobile/", "NSAppleScript"):
+                          "Process(", "/System/", "/var/mobile/", "NSAppleScript",
+                          "URLSession", "UIApplication.shared", "PHPhotoLibrary",
+                          "NSHomeDirectory()", "posix_spawn(", "execve("):
             require(forbidden not in text, f"Disallowed source reference in {path}")
     project = (ROOT / "SafePreview.xcodeproj/project.pbxproj").read_text()
     require(project.count("isa = PBXNativeTarget;") == 1, "Expected exactly one app target")
@@ -72,6 +74,8 @@ def verify_ipa(path):
         info = plistlib.loads(archive.read(base + "Info.plist"))
         require(info.get("CFBundleIdentifier") == "dev.yukinine.swissknife.safepreview", "Unexpected bundle")
         require(info.get("CFBundleExecutable") == "SwissKnifeSafePreview", "Unexpected executable")
+        require(info.get("CFBundleShortVersionString") == "2.0" and info.get("CFBundleVersion") == "2",
+                "Unexpected app version")
         require("iPhoneOS" in info.get("CFBundleSupportedPlatforms", []), "Not an iPhoneOS build")
         require(not any(k.endswith("UsageDescription") for k in info), "Unexpected permissions")
         for key in ("UIBackgroundModes", "CFBundleURLTypes", "NSAppTransportSecurity"):

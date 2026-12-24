@@ -2,8 +2,8 @@ import Foundation
 import Darwin
 import CryptoKit
 
-nonisolated struct LocalFileRecord: Codable, Identifiable, Sendable {
-    enum State: String, Codable, Sendable {
+nonisolated struct LocalFileRecord: Codable, Identifiable, Equatable, Sendable {
+    enum State: String, Codable, Equatable, Sendable {
         case prepared, writing, committed, reverting, reverted
         var unfinished: Bool { self == .prepared || self == .writing || self == .reverting }
     }
@@ -17,6 +17,26 @@ nonisolated struct LocalFileRecord: Codable, Identifiable, Sendable {
     let replacementHash: String
     let permissions: Int?
     var state: State
+}
+
+/// A cooperative editor's exact opened version, including retained journal history.
+nonisolated struct LocalFileRevision: Equatable, Sendable {
+    fileprivate let rootPath: String
+    fileprivate let target: String
+    fileprivate let contents: Data?
+    fileprivate let history: [LocalFileRecord]
+
+    var hasUnfinishedOperation: Bool { history.contains { $0.state.unfinished } }
+    var hasHistory: Bool { !history.isEmpty }
+    var hasActiveHistory: Bool { history.contains { $0.state != .reverted } }
+    var projectBytes: Data? { contents }
+}
+
+nonisolated enum LocalDraftRevisionError: Error, LocalizedError {
+    case changed
+    var errorDescription: String? {
+        "A newer local draft was found. Autosave stopped; reload the saved draft."
+    }
 }
 
 /// Deliberately limited to named, app-owned files directly inside a trusted root.
@@ -57,8 +77,10 @@ nonisolated final class LocalFileTransactions {
                 throw FileSafetyError.damagedBackup
             }
             let url = directory.appendingPathComponent("record.json")
-            _ = try FileSafety.regularSize(url, limit: 64 * 1024)
-            let record = try JSONDecoder().decode(LocalFileRecord.self, from: Data(contentsOf: url))
+            guard let metadata = try LocalDraftReader.readBounded(url, limit: 64 * 1024) else {
+                throw FileSafetyError.damagedBackup
+            }
+            let record = try JSONDecoder().decode(LocalFileRecord.self, from: metadata)
             guard (record.schema == 1 || record.schema == 2), record.id == id,
                   Self.validDigest(record.replacementHash),
                   record.originalHash.map(Self.validDigest) ?? true,
@@ -77,17 +99,45 @@ nonisolated final class LocalFileTransactions {
         }.sorted { $0.createdAt < $1.createdAt }
     }
 
+    private func revision(_ name: String, contents: Data?, history: [LocalFileRecord]) -> LocalFileRevision {
+        LocalFileRevision(rootPath: root.resolvingSymlinksInPath().standardizedFileURL.path,
+                          target: name, contents: contents,
+                          history: history.sorted { $0.id.uuidString < $1.id.uuidString })
+    }
+
+    /// The bytes and journal are read under the same cooperative lock.
+    func currentRevision(_ name: String) throws -> LocalFileRevision {
+        try OperationGate.shared.run {
+            let history = try readRecords()
+            return revision(name, contents: try existing(targetURL(name)), history: history)
+        }
+    }
+
     @discardableResult
     func replace(_ name: String, with data: Data) throws -> LocalFileRecord {
+        try replaceChecked(name, with: data, expected: nil).record
+    }
+
+    /// Compare the opened version under the writer lock and return the committed
+    /// version under that same lock. Never silently adopt another editor's write.
+    @discardableResult
+    func replace(_ name: String, with data: Data, matching expected: LocalFileRevision) throws -> LocalFileRevision {
+        try replaceChecked(name, with: data, expected: expected).revision
+    }
+
+    private func replaceChecked(_ name: String, with data: Data, expected: LocalFileRevision?) throws -> (record: LocalFileRecord, revision: LocalFileRevision) {
         try OperationGate.shared.run {
             let previous = try readRecords()
+            let target = try targetURL(name)
+            let original = try existing(target)
+            if let expected, expected != revision(name, contents: original, history: previous) {
+                throw LocalDraftRevisionError.changed
+            }
             guard !previous.contains(where: { $0.state.unfinished }) else { throw FileSafetyError.unfinishedOperation }
             let retainedBytes = try recoveryBytes()
             // Do not write new data over a draft with damaged retained evidence.
             for record in previous { _ = try verifiedSnapshots(record) }
             guard UInt64(data.count) <= maximumFile else { throw FileSafetyError.limitExceeded }
-            let target = try targetURL(name)
-            let original = try existing(target)
             let bytes = UInt64(data.count + (original?.count ?? 0))
             guard bytes <= maximumRecovery - retainedBytes else { throw FileSafetyError.limitExceeded }
             try capacity(root, bytes * 3 + 64 * 1024)
@@ -122,11 +172,11 @@ nonisolated final class LocalFileTransactions {
             guard try existing(target) == data else { throw FileSafetyError.conflict }
             record.state = .committed
             try saveRecord(record)
-            return record
+            return (record, revision(name, contents: data, history: previous + [record]))
         }
     }
 
-    func restore(_ id: UUID) throws {
+    func restore(_ id: UUID, validateSnapshots: (Data?, Data) throws -> Void = { _, _ in }) throws {
         try OperationGate.shared.run {
             let records = try readRecords()
             guard var record = records.first(where: { $0.id == id }) else { throw FileSafetyError.damagedBackup }
@@ -148,6 +198,9 @@ nonisolated final class LocalFileTransactions {
                     $0.id != id && $0.target == record.target && $0.state != .reverted
                 }) else { throw FileSafetyError.conflict }
             }
+            // A caller may require format/asset integrity in addition to the
+            // journal's verified snapshot bytes. Validate before any mutation.
+            try validateSnapshots(original, replacement)
             try capacity(root, UInt64(original?.count ?? 0) * 2 + 64 * 1024)
             record.state = .reverting
             try saveRecord(record)
@@ -170,9 +223,29 @@ nonisolated final class LocalFileTransactions {
 
     /// Retire only terminal records. Unfinished operations prevent rotation entirely.
     func pruneCompleted(keeping count: Int) throws {
+        _ = try pruneChecked(keeping: count, expected: nil)
+    }
+
+    /// Pruning also changes the opened version. Reject stale pruning and return
+    /// the retained version without a separate, racy reread.
+    @discardableResult
+    func pruneCompleted(keeping count: Int, matching expected: LocalFileRevision) throws -> LocalFileRevision {
+        guard let updated = try pruneChecked(keeping: count, expected: expected) else {
+            throw FileSafetyError.damagedBackup
+        }
+        return updated
+    }
+
+    private func pruneChecked(keeping count: Int, expected: LocalFileRevision?) throws -> LocalFileRevision? {
         try OperationGate.shared.run {
             guard count >= 1 else { throw FileSafetyError.invalidPath }
             let records = try readRecords()
+            if let expected {
+                let current = try existing(targetURL(expected.target))
+                guard expected == revision(expected.target, contents: current, history: records) else {
+                    throw LocalDraftRevisionError.changed
+                }
+            }
             guard !records.contains(where: { $0.state.unfinished }) else { throw FileSafetyError.unfinishedOperation }
             _ = try recoveryBytes()
             // Retain every record if any snapshot is uncertain; cleanup may not
@@ -185,6 +258,8 @@ nonisolated final class LocalFileTransactions {
                 try FileManager.default.removeItem(at: retired)
                 try directorySync(journal)
             }
+            guard let expected else { return nil }
+            return revision(expected.target, contents: expected.contents, history: Array(records.suffix(count)))
         }
     }
 
@@ -210,11 +285,8 @@ nonisolated final class LocalFileTransactions {
     }
 
     private func existing(_ url: URL) throws -> Data? {
-        do {
-            _ = try FileSafety.regularSize(url, limit: maximumFile)
-            return try Data(contentsOf: url)
-        } catch let error as NSError where error.domain == NSCocoaErrorDomain &&
-            (error.code == NSFileNoSuchFileError || error.code == NSFileReadNoSuchFileError) { return nil }
+        // Use the descriptor-checked bounded reader for revision bytes and retained snapshots.
+        try LocalDraftReader.readBounded(url, limit: Int(maximumFile))
     }
 
     private func verified(_ url: URL, hash: String) throws -> Data {
@@ -261,7 +333,7 @@ nonisolated final class LocalFileTransactions {
         try file.synchronize()
         // Atomic replacement is not durable until the containing directory is synchronized.
         try directorySync(url.deletingLastPathComponent())
-        guard try Data(contentsOf: url) == data else { throw FileSafetyError.damagedBackup }
+        guard try existing(url) == data else { throw FileSafetyError.damagedBackup }
     }
 
     static func synchronizeDirectory(_ url: URL) throws {

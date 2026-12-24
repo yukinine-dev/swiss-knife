@@ -18,8 +18,12 @@ nonisolated enum HarnessFailure: Error, LocalizedError {
 nonisolated final class SyntheticHarness {
     private let root: URL
     private let assetID = UUID(uuidString: "D7F9B6AA-21BF-42E8-8589-ED72D0C27E6A")!
-    private let fixture = Data("SAFE-PREVIEW-SYNTHETIC-ASSET".utf8)
-    private var draft: URL { root.appendingPathComponent("SyntheticDraft", isDirectory: true) }
+    // Two valid 1x1 RGB PNGs of exactly 72 bytes: red and blue.
+    private let fixture = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAAD0lEQVR4AQEEAPv/AP8AAAMBAQCNHeWCAAAAAElFTkSuQmCC")!
+    private let substitutedFixture = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAAD0lEQVR4AQEEAPv/AAAA/wEDAQB8wnTbAAAAAElFTkSuQmCC")!
+    // V1's old synthetic sample is left untouched; no silent migration.
+    private var draft: URL { root.appendingPathComponent("SyntheticDraftV2", isDirectory: true) }
+    private var openedRevision: LocalFileRevision?
 
     init(root: URL) throws {
         self.root = root
@@ -46,27 +50,40 @@ nonisolated final class SyntheticHarness {
         guard condition else { throw HarnessFailure.check(message) }
     }
 
-    private func read(_ directory: URL, reader: inout LocalDraftReader) throws -> PreviewSample? {
-        let records = try transactions(directory).records()
-        guard !records.contains(where: { $0.state.unfinished }) else {
-            throw FileSafetyError.unfinishedOperation
-        }
-        let allowMissing = records.allSatisfy { $0.state == .reverted }
+    private func encode(_ value: PreviewSample) throws -> Data {
+        try LocalDraftReader.encode(value, assetIDs: { [$0.asset] }, images: [assetID: fixture])
+    }
+
+    private func validate(_ value: PreviewSample) throws {
+        guard (240...1024).contains(value.width), (320...1366).contains(value.height),
+              value.asset == assetID else { throw FileSafetyError.invalidFile }
+    }
+
+    // Only call under the composite app-local gate in actual editor operations.
+    private func read(_ directory: URL, reader: inout LocalDraftReader) throws -> (PreviewSample?, LocalFileRevision) {
+        let store = transactions(directory)
+        let before = try store.currentRevision("project.json")
+        guard !before.hasUnfinishedOperation else { throw FileSafetyError.unfinishedOperation }
+        let manifests = try LocalDraftReader.combinedDigests(
+            try store.retainedVersions() + [before.projectBytes].compactMap { $0 },
+            as: PreviewSample.self, assetIDs: { [$0.asset] }, validateDocument: validate)
+        try LocalDraftReader.verifyAssets(manifests, root: directory)
+        let orphan = !before.hasHistory && FileManager.default.fileExists(atPath: asset(directory).path)
         let result: (PreviewSample, [UUID: Data])? = try reader.load(
-            root: directory, allowMissingProject: allowMissing,
-            decodeDocument: { data in
-                let decoded = try JSONDecoder().decode(PreviewSample.self, from: data)
-                guard (240...1024).contains(decoded.width), (320...1366).contains(decoded.height),
-                      decoded.asset == self.assetID else { throw FileSafetyError.invalidFile }
-                return decoded
-            },
-            assetIDs: { [$0.asset] },
+            root: directory, allowMissingProject: !before.hasActiveHistory && !orphan,
+            documentType: PreviewSample.self, assetIDs: { [$0.asset] }, validateDocument: validate,
             decodeAsset: { id, data in
-                guard id == self.assetID, data == self.fixture else { throw FileSafetyError.invalidFile }
+                // The core verified the manifest SHA-256 before this callback.
+                guard id == self.assetID else { throw FileSafetyError.invalidFile }
                 return data
             }
         )
-        return result?.0
+        let after = try store.currentRevision("project.json")
+        guard before == after, reader.loadVerified, reader.verifiedProjectBytes == after.projectBytes else {
+            reader = LocalDraftReader()
+            throw LocalDraftRevisionError.changed
+        }
+        return (result?.0, after)
     }
 
     private func writeFixture(_ directory: URL) throws {
@@ -79,36 +96,76 @@ nonisolated final class SyntheticHarness {
         }
     }
 
+    private func verifyCandidate(_ bytes: Data, in directory: URL) throws {
+        let manifest = try LocalDraftReader.manifest(bytes, as: PreviewSample.self,
+            assetIDs: { [$0.asset] }, validateDocument: validate)
+        try LocalDraftReader.verifyAssets(manifest.digests, root: directory)
+    }
+
     func createOrReopen() throws -> PreviewSample {
-        var reader = LocalDraftReader()
-        if let existing = try read(draft, reader: &reader) { return existing }
-        try require(reader.loadVerified, "Draft load was not verified.")
-        try writeFixture(draft)
-        let value = sample()
-        _ = try transactions(draft).replace("project.json", with: JSONEncoder().encode(value))
-        return try reopen()
+        openedRevision = nil
+        return try OperationGate.draftEditor.run {
+            var reader = LocalDraftReader()
+            let (existing, before) = try read(draft, reader: &reader)
+            if let existing {
+                openedRevision = before
+                return existing
+            }
+            try require(reader.loadVerified, "Draft load was not verified.")
+            try writeFixture(draft)
+            let bytes = try encode(sample())
+            try verifyCandidate(bytes, in: draft)
+            let committed = try transactions(draft).replace("project.json", with: bytes, matching: before)
+            let (value, after) = try read(draft, reader: &reader)
+            guard let value, after == committed else { throw LocalDraftRevisionError.changed }
+            openedRevision = after
+            return value
+        }
     }
 
     func reopen() throws -> PreviewSample {
-        var reader = LocalDraftReader()
-        guard let value = try read(draft, reader: &reader), reader.loadVerified else {
-            throw HarnessFailure.check("No verified synthetic sample.")
+        openedRevision = nil
+        return try OperationGate.draftEditor.run {
+            var reader = LocalDraftReader()
+            let (value, revision) = try read(draft, reader: &reader)
+            guard let value, reader.loadVerified else {
+                throw HarnessFailure.check("No verified synthetic sample.")
+            }
+            openedRevision = revision
+            return value
         }
-        return value
     }
 
     func save(width: Int, height: Int) throws -> PreviewSample {
         guard (240...1024).contains(width), (320...1366).contains(height) else {
             throw FileSafetyError.invalidFile
         }
-        // Never save over an unverified local sample.
-        _ = try reopen()
-        let value = sample(width: width, height: height)
-        let store = transactions(draft)
-        _ = try store.replace("project.json", with: JSONEncoder().encode(value))
-        // Retain a bounded history for repeated safe UI use.
-        try store.pruneCompleted(keeping: 10)
-        return try reopen()
+        guard let expected = openedRevision else {
+            throw HarnessFailure.check("Save is blocked until an explicit verified reopen.")
+        }
+        do {
+            return try OperationGate.draftEditor.run {
+                let store = transactions(draft)
+                guard try store.currentRevision("project.json") == expected else {
+                    throw LocalDraftRevisionError.changed
+                }
+                var reader = LocalDraftReader()
+                let (opened, actual) = try read(draft, reader: &reader)
+                guard opened != nil, actual == expected else { throw LocalDraftRevisionError.changed }
+                let candidate = try encode(sample(width: width, height: height))
+                // Preflight old/current digests above and candidate digest below.
+                try verifyCandidate(candidate, in: draft)
+                let committed = try store.replace("project.json", with: candidate, matching: expected)
+                let pruned = try store.pruneCompleted(keeping: 10, matching: committed)
+                let (value, after) = try read(draft, reader: &reader)
+                guard let value, after == pruned else { throw LocalDraftRevisionError.changed }
+                openedRevision = after
+                return value
+            }
+        } catch {
+            openedRevision = nil
+            throw error
+        }
     }
 
     private func withSyntheticCase<T>(_ body: (URL) throws -> T) throws -> T {
@@ -123,7 +180,7 @@ nonisolated final class SyntheticHarness {
 
     private func populated(_ directory: URL) throws -> Data {
         try writeFixture(directory)
-        let original = try JSONEncoder().encode(sample())
+        let original = try encode(sample())
         _ = try transactions(directory).replace("project.json", with: original)
         return original
     }
@@ -136,7 +193,7 @@ nonisolated final class SyntheticHarness {
             })
             var blocked = false
             do {
-                _ = try failing.replace("project.json", with: JSONEncoder().encode(sample(width: 420)))
+                _ = try failing.replace("project.json", with: encode(sample(width: 420)))
             } catch FileSafetyError.insufficientSpace { blocked = true }
             try require(blocked, "Expected artificial storage limit to reject the save.")
             try require(try Data(contentsOf: metadata(directory)) == original, "Original synthetic draft changed.")
@@ -153,16 +210,21 @@ nonisolated final class SyntheticHarness {
             })
             var interrupted = false
             do {
-                _ = try failing.replace("project.json", with: JSONEncoder().encode(sample(width: 420)))
+                _ = try failing.replace("project.json", with: encode(sample(width: 420)))
             } catch { interrupted = true }
             try require(interrupted, "Expected injected interruption.")
             let reopened = transactions(directory)
             guard let pending = try reopened.records().first(where: { $0.state.unfinished }) else {
                 throw HarnessFailure.check("No unfinished operation was recorded.")
             }
-            try reopened.restore(pending.id)
+            func verify(_ prior: Data?, _ replacement: Data) throws {
+                let digests = try LocalDraftReader.combinedDigests([prior, replacement].compactMap { $0 },
+                    as: PreviewSample.self, assetIDs: { [$0.asset] }, validateDocument: validate)
+                try LocalDraftReader.verifyAssets(digests, root: directory)
+            }
+            try reopened.restore(pending.id, validateSnapshots: verify)
             try require(try Data(contentsOf: metadata(directory)) == original, "Rollback did not restore original bytes.")
-            try reopened.restore(pending.id)
+            try reopened.restore(pending.id, validateSnapshots: verify)
             try require(try Data(contentsOf: metadata(directory)) == original, "Repeated rollback changed the draft.")
             return "PASS: simulated interrupted save was resolved by reopening and repeating local recovery."
         }
@@ -230,4 +292,82 @@ nonisolated final class SyntheticHarness {
             return "PASS: local startup journal detected unfinished launch and clean background state."
         }
     }
+
+    func testStaleEditor() throws -> String {
+        try withSyntheticCase { directory in
+            let first = try SyntheticHarness(root: directory)
+            let second = try SyntheticHarness(root: directory)
+            _ = try first.createOrReopen()
+            _ = try second.createOrReopen()
+            let latest = try second.save(width: 420, height: 900)
+            let store = transactions(second.draft)
+            let latestRevision = try store.currentRevision("project.json")
+            var rejected = false
+            do { _ = try first.save(width: 480, height: 950) }
+            catch LocalDraftRevisionError.changed { rejected = true }
+            try require(rejected, "Stale editor was not rejected by the version check.")
+            var blocked = false
+            do { _ = try first.save(width: 500, height: 960) }
+            catch { blocked = true }
+            try require(blocked, "Stale editor retained write permission.")
+            try require(try store.currentRevision("project.json") == latestRevision, "Newer bytes or journal were changed.")
+            try require(try second.reopen() == latest, "Latest synthetic sample was not preserved.")
+            return "PASS: stale editor save rejected; latest draft (420 × 900) and journal preserved."
+        }
+    }
+
+    func testSameSizeImageSubstitution() throws -> String {
+        try withSyntheticCase { directory in
+            let local = try SyntheticHarness(root: directory)
+            _ = try local.createOrReopen()
+            let store = transactions(local.draft)
+            let revision = try store.currentRevision("project.json")
+            try require(fixture.count == substitutedFixture.count && fixture != substitutedFixture,
+                        "Expected two distinct PNG fixtures of the same size.")
+            try substitutedFixture.write(to: asset(local.draft), options: .atomic)
+            var reader = LocalDraftReader()
+            var decoded = false
+            var mismatch = false
+            do {
+                let _: (PreviewSample, [UUID: Data])? = try reader.load(
+                    root: local.draft, allowMissingProject: false, documentType: PreviewSample.self,
+                    assetIDs: { [$0.asset] }, validateDocument: validate,
+                    decodeAsset: { _, data in decoded = true; return data })
+            } catch LocalDraftReadError.checksumMismatch { mismatch = true }
+            try require(mismatch && !decoded && !reader.loadVerified,
+                        "SHA-256 must reject the other valid PNG before the decoder.")
+            var rejectedSave = false
+            do { _ = try local.save(width: 420, height: 900) }
+            catch LocalDraftReadError.checksumMismatch { rejectedSave = true }
+            try require(rejectedSave, "Save after image substitution was not stopped.")
+            var blocked = false
+            do { _ = try local.reopen() } catch LocalDraftReadError.checksumMismatch { blocked = true }
+            try require(blocked, "Substituted image reopened as verified.")
+            try require(try store.currentRevision("project.json") == revision, "Project or journal was changed.")
+            try require(try Data(contentsOf: asset(local.draft)) == substitutedFixture, "Substituted fixture was overwritten.")
+            return "PASS: different valid 72-byte PNG rejected by SHA-256; no decode, save, or overwrite."
+        }
+    }
+
+    func testLegacyDraft() throws -> String {
+        try withSyntheticCase { directory in
+            let local = try SyntheticHarness(root: directory)
+            try writeFixture(local.draft)
+            let legacy = try JSONEncoder().encode(sample())
+            try legacy.write(to: metadata(local.draft), options: .withoutOverwriting)
+            var refused = false
+            do { _ = try local.createOrReopen() }
+            catch LocalDraftReadError.legacyProject { refused = true }
+            try require(refused, "A checksum-free legacy draft was not refused.")
+            var blocked = false
+            do { _ = try local.save(width: 420, height: 900) }
+            catch { blocked = true }
+            try require(blocked, "Legacy editor could still save.")
+            try require(try Data(contentsOf: metadata(local.draft)) == legacy, "Legacy project was silently migrated.")
+            try require(try Data(contentsOf: asset(local.draft)) == fixture, "Legacy image was overwritten.")
+            try require(try transactions(local.draft).records().isEmpty, "A legacy operation was published.")
+            return "PASS: legacy draft without checksums refused; project and image unchanged, no migration."
+        }
+    }
+
 }

@@ -41,19 +41,9 @@ jobs:
           python3 scripts/verify_isolation.py --libraries "$RUNNER_TEMP/libraries.txt"
           mkdir -p "$RUNNER_TEMP/safe-package/Payload" "$RUNNER_TEMP/safe-dist"
           cp -R "$APP" "$RUNNER_TEMP/safe-package/Payload/"
-          (cd "$RUNNER_TEMP/safe-package" && zip -rq -X "$RUNNER_TEMP/safe-dist/SwissKnifeSafePreview.ipa" Payload)
-          python3 scripts/verify_isolation.py --ipa "$RUNNER_TEMP/safe-dist/SwissKnifeSafePreview.ipa"
-          (cd "$RUNNER_TEMP/safe-dist" && shasum -a 256 SwissKnifeSafePreview.ipa > SHA256SUMS.txt && cat SHA256SUMS.txt)
-
-      - name: Upload verified unsigned test app
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: SwissKnifeSafePreview-unsigned
-          path: |
-            ${{ runner.temp }}/safe-dist/SwissKnifeSafePreview.ipa
-            ${{ runner.temp }}/safe-dist/SHA256SUMS.txt
-          if-no-files-found: error
-          retention-days: 14
+          (cd "$RUNNER_TEMP/safe-package" && zip -rq -X "$RUNNER_TEMP/safe-dist/SwissKnifeSafePreview-v2.ipa" Payload)
+          python3 scripts/verify_isolation.py --ipa "$RUNNER_TEMP/safe-dist/SwissKnifeSafePreview-v2.ipa"
+          (cd "$RUNNER_TEMP/safe-dist" && shasum -a 256 SwissKnifeSafePreview-v2.ipa > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
       - name: Launch isolated app in an available iPhone simulator
         timeout-minutes: 8
@@ -68,12 +58,41 @@ jobs:
           xcrun simctl boot "$DEVICE" || true
           xcrun simctl bootstatus "$DEVICE" -b
           xcrun simctl install "$DEVICE" "$RUNNER_TEMP/safe-sim/SwissKnifeSafePreview.app"
-          xcrun simctl launch "$DEVICE" dev.yukinine.swissknife.safepreview
+          xcrun simctl launch "$DEVICE" dev.yukinine.swissknife.safepreview --safe-preview-smoke
           DATA=$(xcrun simctl get_app_container "$DEVICE" dev.yukinine.swissknife.safepreview data)
-          PROJECT="$DATA/Library/Application Support/SwissKnifeSafePreview/SyntheticDraft/project.json"
-          for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            if [ -f "$PROJECT" ]; then break; fi
+          ROOT="$DATA/Library/Application Support/SwissKnifeSafePreview"
+          PROJECT="$ROOT/SyntheticDraftV2/project.json"
+          REPORT="$ROOT/SimulatorSmokeReport.json"
+          for attempt in $(seq 1 30); do
+            if [ -f "$PROJECT" ] && [ -f "$REPORT" ]; then break; fi
             sleep 1
           done
-          python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); assert p["width"]==390 and p["height"]==844; print("UI launch initialized the synthetic sample successfully.")' "$PROJECT"
+          python3 - "$PROJECT" "$REPORT" <<'PY'
+          import hashlib, json, pathlib, sys
+          project, report = map(pathlib.Path, sys.argv[1:])
+          p = json.loads(project.read_text())
+          assert p["formatVersion"] == 1
+          assert p["document"]["width"] == 390 and p["document"]["height"] == 844
+          assert len(p["assets"]) == 1
+          asset = p["assets"][0]
+          assert asset["id"] == p["document"]["asset"]
+          assert hashlib.sha256((project.parent / (asset["id"] + ".image")).read_bytes()).hexdigest() == asset["sha256"]
+          r = json.loads(report.read_text())
+          expected = {"disk-full", "interrupted-save", "damaged-data", "missing-image",
+                      "readback-error", "interrupted-startup", "stale-editor", "same-size-png", "legacy-draft"}
+          assert r["version"] == 2 and r["failEntries"] == 0 and r["passEntries"] == len(expected), r
+          assert {e["caseID"] for e in r["results"] if e["status"] == "PASS"} == expected, r
+          print("Simulator initialized the checksummed sample and all nine synthetic button methods passed.")
+          print(json.dumps(r, ensure_ascii=False))
+          PY
           xcrun simctl terminate "$DEVICE" dev.yukinine.swissknife.safepreview
+
+      - name: Upload verified unsigned test app
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SwissKnifeSafePreview-v2-unsigned
+          path: |
+            ${{ runner.temp }}/safe-dist/SwissKnifeSafePreview-v2.ipa
+            ${{ runner.temp }}/safe-dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
