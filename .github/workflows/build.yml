@@ -13,7 +13,9 @@ permissions:
 jobs:
   build:
     name: Build unsigned IPA
-    if: github.event.action != 'closed'
+    # A draft PR must only run app-local safety checks. Missing/unknown draft
+    # state is not permission to build the full IPA.
+    if: github.event.action != 'closed' && (github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false')
     runs-on: macos-latest
     timeout-minutes: 45
 

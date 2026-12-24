@@ -187,4 +187,100 @@ final class LocalFileTransactionsTests: XCTestCase {
         try store().restore(record.id)
         XCTAssertEqual(try Data(contentsOf: file), before)
     }
+
+    func testOlderRestoreCannotInterfereWithAnotherUnfinishedOperation() throws {
+        let first = try store().replace("project.json", with: after)
+        let interrupted = store { phase in
+            if phase == "prepared" { throw CocoaError(.userCancelled) }
+        }
+        XCTAssertThrowsError(try interrupted.replace("project.json", with: Data([3])))
+        let pending = try XCTUnwrap(store().records().last)
+        XCTAssertEqual(pending.state, .prepared)
+        XCTAssertThrowsError(try store().restore(first.id))
+        XCTAssertEqual(try Data(contentsOf: file), after)
+        XCTAssertEqual(try store().records().last?.state, .prepared)
+        try store().restore(pending.id)
+        try store().restore(first.id)
+        XCTAssertEqual(try Data(contentsOf: file), before)
+    }
+
+    func testOlderCreationCannotDeleteNewerMatchingDraft() throws {
+        try FileManager.default.removeItem(at: file)
+        let first = try store().replace("project.json", with: after)
+        let second = try store().replace("project.json", with: before)
+        let third = try store().replace("project.json", with: after)
+        XCTAssertThrowsError(try store().restore(first.id))
+        XCTAssertEqual(try Data(contentsOf: file), after)
+        XCTAssertEqual(try store().records().filter { $0.state == .committed }.count, 3)
+        // Explicitly resolving the later versions makes the original creation
+        // eligible for ordinary rollback again.
+        try store().restore(third.id)
+        try store().restore(second.id)
+        try store().restore(first.id)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    func testUncertainJournalDirectorySyncPreventsTargetReplacement() throws {
+        let failing = LocalFileTransactions(root: root, allowed: ["project.json"], directorySync: { url in
+            if url.lastPathComponent == ".operations" { throw CocoaError(.fileWriteUnknown) }
+            try LocalFileTransactions.synchronizeDirectory(url)
+        })
+        XCTAssertThrowsError(try failing.replace("project.json", with: after))
+        XCTAssertEqual(try Data(contentsOf: file), before)
+        let record = try XCTUnwrap(store().records().last)
+        XCTAssertEqual(record.state, .prepared)
+        try store().restore(record.id)
+        XCTAssertEqual(try Data(contentsOf: file), before)
+    }
+
+    func testUncertainTargetDirectorySyncLeavesRecoverableWritingIntent() throws {
+        var rootSyncs = 0
+        let failing = LocalFileTransactions(root: root, allowed: ["project.json"], directorySync: { url in
+            if url.standardizedFileURL.path == self.root.standardizedFileURL.path {
+                rootSyncs += 1
+                if rootSyncs == 2 { throw CocoaError(.fileWriteUnknown) }
+            }
+            try LocalFileTransactions.synchronizeDirectory(url)
+        })
+        XCTAssertThrowsError(try failing.replace("project.json", with: after))
+        XCTAssertEqual(try Data(contentsOf: file), after)
+        let record = try XCTUnwrap(store().records().last)
+        XCTAssertEqual(record.state, .writing)
+        try store().restore(record.id)
+        XCTAssertEqual(try Data(contentsOf: file), before)
+    }
+
+    func testUncertainDeletionDirectorySyncLeavesRecoverableRevertingIntent() throws {
+        try FileManager.default.removeItem(at: file)
+        let record = try store().replace("project.json", with: after)
+        let failing = LocalFileTransactions(root: root, allowed: ["project.json"], directorySync: { url in
+            if url.standardizedFileURL.path == self.root.standardizedFileURL.path {
+                throw CocoaError(.fileWriteUnknown)
+            }
+            try LocalFileTransactions.synchronizeDirectory(url)
+        })
+        XCTAssertThrowsError(try failing.restore(record.id))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertEqual(try store().records().last?.state, .reverting)
+        try store().restore(record.id)
+        XCTAssertEqual(try store().records().last?.state, .reverted)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    func testNonCanonicalRecordDirectoryIsRejectedWithoutChangingDraft() throws {
+        let record = try store().replace("project.json", with: after)
+        let operations = root.appendingPathComponent(".operations")
+        let canonical = operations.appendingPathComponent(record.id.uuidString)
+        let temporary = operations.appendingPathComponent("temporary")
+        let alias = operations.appendingPathComponent(record.id.uuidString.lowercased())
+        guard canonical.lastPathComponent != alias.lastPathComponent else {
+            throw XCTSkip("UUID spelling contains no letters")
+        }
+        // Rename through an intermediate name for a case-insensitive filesystem.
+        try FileManager.default.moveItem(at: canonical, to: temporary)
+        try FileManager.default.moveItem(at: temporary, to: alias)
+        XCTAssertThrowsError(try store().records())
+        XCTAssertThrowsError(try store().restore(record.id))
+        XCTAssertEqual(try Data(contentsOf: file), after)
+    }
 }

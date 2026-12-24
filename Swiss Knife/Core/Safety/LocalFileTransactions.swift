@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#else
+import Glibc
+#endif
 #if canImport(CryptoKit)
 import CryptoKit
 #else
@@ -29,16 +34,19 @@ nonisolated final class LocalFileTransactions {
     private let allowed: Set<String>
     private let checkpoint: (String) throws -> Void
     private let capacity: (URL, UInt64) throws -> Void
+    private let directorySync: (URL) throws -> Void
     private let maximumFile: UInt64 = 2 * 1024 * 1024
     private let maximumRecovery: UInt64 = 64 * 1024 * 1024
     private var journal: URL { root.appendingPathComponent(".operations", isDirectory: true) }
 
     init(root: URL, allowed: Set<String>, checkpoint: @escaping (String) throws -> Void = { _ in },
-         capacity: @escaping (URL, UInt64) throws -> Void = FileSafety.freeSpace) {
+         capacity: @escaping (URL, UInt64) throws -> Void = FileSafety.freeSpace,
+         directorySync: @escaping (URL) throws -> Void = LocalFileTransactions.synchronizeDirectory) {
         self.root = root
         self.allowed = allowed
         self.checkpoint = checkpoint
         self.capacity = capacity
+        self.directorySync = directorySync
     }
 
     func records() throws -> [LocalFileRecord] {
@@ -52,6 +60,7 @@ nonisolated final class LocalFileTransactions {
         guard urls.count <= 4096 else { throw FileSafetyError.limitExceeded }
         return try urls.filter { !$0.lastPathComponent.hasPrefix(".preparing-") && !$0.lastPathComponent.hasPrefix(".retired-") }.map { directory in
             guard let id = UUID(uuidString: directory.lastPathComponent),
+                  directory.lastPathComponent == id.uuidString,
                   try FileManager.default.attributesOfItem(atPath: directory.path)[.type] as? FileAttributeType == .typeDirectory else {
                 throw FileSafetyError.damagedBackup
             }
@@ -90,6 +99,8 @@ nonisolated final class LocalFileTransactions {
             let bytes = UInt64(data.count + (original?.count ?? 0))
             guard bytes <= maximumRecovery - retainedBytes else { throw FileSafetyError.limitExceeded }
             try capacity(root, bytes * 3 + 64 * 1024)
+            // Make the journal's entry durable before publishing an operation.
+            try directorySync(root)
             let permissions = original == nil ? nil : (try FileManager.default.attributesOfItem(atPath: target.path)[.posixPermissions] as? NSNumber)?.intValue
             var record = LocalFileRecord(id: UUID(), createdAt: Date(), target: name,
                                          originalHash: original.map(Self.digest), originalExisted: original != nil,
@@ -103,6 +114,8 @@ nonisolated final class LocalFileTransactions {
             try persist(data, at: temporary.appendingPathComponent("replacement.bin"))
             try persist(JSONEncoder().encode(record), at: temporary.appendingPathComponent("record.json"))
             try FileManager.default.moveItem(at: temporary, to: directory)
+            // Persist the directory rename before touching the target.
+            try directorySync(journal)
             try checkpoint("prepared")
             // Check for external edits after the snapshot, before writing the intent.
             guard try existing(target) == original else { throw FileSafetyError.conflict }
@@ -123,13 +136,26 @@ nonisolated final class LocalFileTransactions {
 
     func restore(_ id: UUID) throws {
         try OperationGate.shared.run {
-            guard var record = try readRecords().first(where: { $0.id == id }) else { throw FileSafetyError.damagedBackup }
+            let records = try readRecords()
+            guard var record = records.first(where: { $0.id == id }) else { throw FileSafetyError.damagedBackup }
             guard record.state != .reverted else { return }
+            // Never mutate a target while another unfinished operation exists.
+            guard !records.contains(where: { $0.id != id && $0.state.unfinished }) else {
+                throw FileSafetyError.unfinishedOperation
+            }
             let target = try targetURL(record.target)
             let (original, replacement) = try verifiedSnapshots(record)
             let current = try existing(target)
             // The original means interruption before replacement or after an earlier restore.
             guard current == replacement || current == original else { throw FileSafetyError.conflict }
+            // Equal bytes do not prove that the file is still the one originally
+            // created by this operation. Do not remove a current draft that may
+            // also belong to a different retained, active version.
+            if original == nil, current != nil {
+                guard !records.contains(where: {
+                    $0.id != id && $0.target == record.target && $0.state != .reverted
+                }) else { throw FileSafetyError.conflict }
+            }
             try capacity(root, UInt64(original?.count ?? 0) * 2 + 64 * 1024)
             record.state = .reverting
             try saveRecord(record)
@@ -138,8 +164,10 @@ nonisolated final class LocalFileTransactions {
             guard try existing(target) == current else { throw FileSafetyError.conflict }
             if let original {
                 try persist(original, at: target, permissions: record.permissions)
-            } else if current != nil {
-                try FileManager.default.removeItem(at: target)
+            } else {
+                if current != nil { try FileManager.default.removeItem(at: target) }
+                // On an interrupted deletion retry, sync even if already absent.
+                try directorySync(root)
             }
             try checkpoint("restored")
             guard try existing(target) == original else { throw FileSafetyError.conflict }
@@ -161,7 +189,9 @@ nonisolated final class LocalFileTransactions {
             for record in records.dropLast(count) {
                 let retired = journal.appendingPathComponent(".retired-\(record.id.uuidString)")
                 try FileManager.default.moveItem(at: operationDirectory(record.id), to: retired)
+                try directorySync(journal)
                 try FileManager.default.removeItem(at: retired)
+                try directorySync(journal)
             }
         }
     }
@@ -237,7 +267,16 @@ nonisolated final class LocalFileTransactions {
         let file = try FileHandle(forWritingTo: url)
         defer { try? file.close() }
         try file.synchronize()
+        // Atomic replacement is not durable until the containing directory is synchronized.
+        try directorySync(url.deletingLastPathComponent())
         guard try Data(contentsOf: url) == data else { throw FileSafetyError.damagedBackup }
+    }
+
+    static func synchronizeDirectory(_ url: URL) throws {
+        let fd = open(url.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard fd >= 0 else { throw FileSafetyError.invalidPath }
+        defer { _ = close(fd) }
+        guard fsync(fd) == 0 else { throw FileSafetyError.damagedBackup }
     }
 
     private func recoveryBytes() throws -> UInt64 {
