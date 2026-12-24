@@ -149,4 +149,133 @@ final class DisplayPreviewDimensionsTests: XCTestCase {
         XCTAssertNil(edge.intersection(width: 100, height: 100))
     }
 
+    func testAppleModelReferencesAreExplicitNotDeviceDetection() throws {
+        let expected: [(DisplayPhoneModel, Int, Int, String)] = [
+            (.iPhone16ProMax, 1320, 2868, "121032"),
+            (.iPhone16Pro, 1206, 2622, "121031"),
+            (.iPhone15ProMax, 1290, 2796, "111828"),
+            (.iPhone16, 1179, 2556, "121029")
+        ]
+        XCTAssertEqual(expected.count, DisplayPhoneModel.allCases.count)
+        XCTAssertEqual(Set(expected.map { $0.0.id }).count, expected.count)
+        for (model, width, height, article) in expected {
+            XCTAssertEqual(model.native.width, width)
+            XCTAssertEqual(model.native.height, height)
+            XCTAssertEqual(model.sourceURL, "https://support.apple.com/en-us/" + article)
+            XCTAssertGreaterThan(model.bodyWidthMM, 0)
+            XCTAssertGreaterThan(model.bodyHeightMM, model.bodyWidthMM)
+            let layout = DisplayHomeLayout(model: model, viewport: model.native)
+            XCTAssertEqual(layout.report.fullyVisible, 28)
+            XCTAssertFalse(layout.report.hasClipping)
+        }
+    }
+
+    func testCenteredPhoneBodyAndScreenStayIdenticalBeforeAndAfter() throws {
+        let model = DisplayPhoneModel.iPhone16ProMax
+        let before = DisplayHomeLayout(model: model, viewport: model.native)
+        let after = DisplayHomeLayout(model: model, viewport: model.halfExample)
+        let a = try XCTUnwrap(before.drawing(maxWidth: 360, maxHeight: 640))
+        let b = try XCTUnwrap(after.drawing(maxWidth: 360, maxHeight: 640))
+        XCTAssertEqual(a.body, b.body)
+        XCTAssertEqual(a.screen, b.screen)
+        XCTAssertEqual(a.body.width / a.body.height, 77.6 / 163.0, accuracy: 0.000001)
+        XCTAssertEqual(a.body.x + a.body.width / 2, 180, accuracy: 0.000001)
+        XCTAssertEqual(a.body.y + a.body.height / 2, 320, accuracy: 0.000001)
+        XCTAssertEqual(a.viewport.width, b.viewport.width, accuracy: 0.000001)
+        XCTAssertEqual(a.viewport.height, b.viewport.height, accuracy: 0.000001)
+        XCTAssertEqual(after.logicalViewport.x, 330, accuracy: 0.000001)
+        XCTAssertEqual(after.logicalViewport.y, 717, accuracy: 0.000001)
+        XCTAssertEqual(after.placements.map(\.frame), before.placements.map(\.frame))
+        XCTAssertEqual(after.report.fullyVisible, 6)
+        XCTAssertEqual(after.report.partiallyVisible, 10)
+        XCTAssertEqual(after.report.outside, 12)
+        XCTAssertTrue(after.report.hasClipping)
+    }
+
+    func testClippedIconKeepsOriginalFrameBehindVisibleFragment() throws {
+        let model = DisplayPhoneModel.iPhone16ProMax
+        let before = DisplayHomeLayout(model: model, viewport: model.native)
+        let after = DisplayHomeLayout(model: model, viewport: model.halfExample)
+        let a = try XCTUnwrap(before.drawing(maxWidth: 360, maxHeight: 640))
+        let b = try XCTUnwrap(after.drawing(maxWidth: 360, maxHeight: 640))
+        let original = try XCTUnwrap(a.elements.first { $0.element == .app(4) })
+        let clipped = try XCTUnwrap(b.elements.first { $0.element == .app(4) })
+        let originalFrame = try XCTUnwrap(original.fragment.fullFrame)
+        let candidateFrame = try XCTUnwrap(clipped.fragment.fullFrame)
+        XCTAssertTrue(clipped.clipped)
+        XCTAssertLessThan(clipped.fragment.visibleFrame.width, candidateFrame.width)
+        XCTAssertLessThan(clipped.fragment.visibleFrame.height, candidateFrame.height)
+        XCTAssertEqual(candidateFrame.width, originalFrame.width * 2, accuracy: 0.000001)
+        XCTAssertEqual(candidateFrame.height, originalFrame.height * 2, accuracy: 0.000001)
+    }
+
+    func testDifferentModelAndAspectStillFitInsideFixedScreen() throws {
+        let first = DisplayHomeLayout(model: .iPhone16ProMax, viewport: DisplayPhoneModel.iPhone16ProMax.landscapeExample)
+        let second = DisplayHomeLayout(model: .iPhone16Pro, viewport: DisplayPhoneModel.iPhone16Pro.landscapeExample)
+        let a = try XCTUnwrap(first.drawing(maxWidth: 360, maxHeight: 640))
+        let b = try XCTUnwrap(second.drawing(maxWidth: 360, maxHeight: 640))
+        XCTAssertNotEqual(a.body.width / a.body.height, b.body.width / b.body.height)
+        XCTAssertEqual(a.viewport.x + a.viewport.width / 2, a.screen.x + a.screen.width / 2, accuracy: 0.000001)
+        XCTAssertEqual(a.viewport.y + a.viewport.height / 2, a.screen.y + a.screen.height / 2, accuracy: 0.000001)
+        XCTAssertLessThan(a.viewport.height, a.screen.height)
+        XCTAssertEqual(first.viewport.aspectLabel, DisplayPhoneModel.iPhone16ProMax.landscapeExample.aspectLabel)
+        XCTAssertTrue(first.report.hasClipping)
+    }
+
+    func testPhoneExtremeDrawingsBoundEveryVisibleFragmentAndFullPrimitive() throws {
+        let sizes = [(1, 8192), (8192, 1), (8192, 8192), (1, 1), (28, 1), (660, 1434)]
+        func inside(_ r: DisplayHomeLayout.Rect, _ container: DisplayHomeLayout.Rect) {
+            XCTAssertTrue([r.x, r.y, r.width, r.height, r.maxX, r.maxY].allSatisfy(\.isFinite))
+            XCTAssertGreaterThan(r.width, 0)
+            XCTAssertGreaterThan(r.height, 0)
+            XCTAssertGreaterThanOrEqual(r.x + 0.000001, container.x)
+            XCTAssertGreaterThanOrEqual(r.y + 0.000001, container.y)
+            XCTAssertLessThanOrEqual(r.maxX, container.maxX + 0.000001)
+            XCTAssertLessThanOrEqual(r.maxY, container.maxY + 0.000001)
+        }
+        for model in DisplayPhoneModel.allCases {
+            for pair in sizes {
+                let viewport = try XCTUnwrap(DisplayPreviewDimensions(width: pair.0, height: pair.1))
+                let layout = DisplayHomeLayout(model: model, viewport: viewport)
+                XCTAssertEqual(layout.report.total, 28)
+                for container in [(360.0, 640.0), (Double.greatestFiniteMagnitude, Double.greatestFiniteMagnitude)] {
+                    let drawing = try XCTUnwrap(layout.drawing(maxWidth: container.0, maxHeight: container.1))
+                    let bound = DisplayHomeLayout.Rect(x: 0, y: 0, width: drawing.container.width, height: drawing.container.height)
+                    XCTAssertLessThanOrEqual(bound.width, DisplayHomeLayout.maximumDrawingExtent)
+                    XCTAssertLessThanOrEqual(bound.height, DisplayHomeLayout.maximumDrawingExtent)
+                    inside(drawing.body, bound)
+                    inside(drawing.screen, drawing.body)
+                    inside(drawing.viewport, drawing.screen)
+                    var fragments = drawing.elements.map(\.fragment)
+                    if let dock = drawing.dockBackground { fragments.append(dock) }
+                    for fragment in fragments {
+                        inside(fragment.visibleFrame, drawing.viewport)
+                        if let full = fragment.fullFrame {
+                            for n in [full.x, full.y, full.width, full.height, full.maxX, full.maxY] {
+                                XCTAssertTrue(n.isFinite)
+                                XCTAssertLessThanOrEqual(abs(n), DisplayHomeLayout.maximumPrimitiveExtent)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // This centered one-pixel-high strip reaches the edge of two grid
+        // cells. Their original expanded frames exceed the draw cap.
+        let tiny = try XCTUnwrap(DisplayPreviewDimensions(width: 28, height: 1))
+        let strip = DisplayHomeLayout(model: .iPhone16ProMax, viewport: tiny)
+        let drawing = try XCTUnwrap(strip.drawing(maxWidth: 2048, maxHeight: 2048))
+        XCTAssertFalse(drawing.elements.isEmpty)
+        XCTAssertTrue(drawing.elements.contains { $0.fragment.fullFrame == nil && $0.clipped })
+    }
+
+    func testHomeLayoutRejectsInvalidContainers() {
+        let model = DisplayPhoneModel.iPhone16ProMax
+        let layout = DisplayHomeLayout(model: model, viewport: model.native)
+        for value in [0.0, -1.0, Double.infinity, Double.nan] {
+            XCTAssertNil(layout.drawing(maxWidth: value, maxHeight: 640))
+            XCTAssertNil(layout.drawing(maxWidth: 360, maxHeight: value))
+        }
+    }
+
 }

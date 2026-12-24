@@ -75,4 +75,16 @@ final class SyntheticHarnessTests: XCTestCase {
         }
     }
 
+
+    func testHomeMockButtonsLeaveSavedSampleUnchanged() throws {
+        let harness = try SyntheticHarness(root: root)
+        let original = try harness.createOrReopen()
+        for result in [try harness.testHomeReference(), try harness.testHomeCrop(), try harness.testHomeModels(),
+                       try harness.testHomeExtremes(), try harness.testSelectedHome(model: .iPhone16ProMax,
+                           candidate: DisplayPhoneModel.iPhone16ProMax.halfExample)] {
+            XCTAssertTrue(result.hasPrefix("PASS:"), result)
+            XCTAssertEqual(try harness.reopen(), original)
+        }
+    }
+
 }

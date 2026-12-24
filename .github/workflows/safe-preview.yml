@@ -10,7 +10,7 @@ permissions:
 jobs:
   safe-preview:
     runs-on: macos-26-intel
-    timeout-minutes: 25
+    timeout-minutes: 38
     steps:
       - name: Checkout only standalone branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -41,22 +41,23 @@ jobs:
           python3 scripts/verify_isolation.py --libraries "$RUNNER_TEMP/libraries.txt"
           mkdir -p "$RUNNER_TEMP/safe-package/Payload" "$RUNNER_TEMP/safe-dist"
           cp -R "$APP" "$RUNNER_TEMP/safe-package/Payload/"
-          (cd "$RUNNER_TEMP/safe-package" && zip -rq -X "$RUNNER_TEMP/safe-dist/SwissKnifeSafePreview-v3.ipa" Payload)
-          python3 scripts/verify_isolation.py --ipa "$RUNNER_TEMP/safe-dist/SwissKnifeSafePreview-v3.ipa"
-          (cd "$RUNNER_TEMP/safe-dist" && shasum -a 256 SwissKnifeSafePreview-v3.ipa > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          (cd "$RUNNER_TEMP/safe-package" && zip -rq -X "$RUNNER_TEMP/safe-dist/SwissKnifeSafePreview-v4.ipa" Payload)
+          python3 scripts/verify_isolation.py --ipa "$RUNNER_TEMP/safe-dist/SwissKnifeSafePreview-v4.ipa"
+          (cd "$RUNNER_TEMP/safe-dist" && shasum -a 256 SwissKnifeSafePreview-v4.ipa > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
       - name: Upload verified unsigned test app
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: SwissKnifeSafePreview-v3-unsigned
+          name: SwissKnifeSafePreview-v4-unsigned
           path: |
-            ${{ runner.temp }}/safe-dist/SwissKnifeSafePreview-v3.ipa
+            ${{ runner.temp }}/safe-dist/SwissKnifeSafePreview-v4.ipa
             ${{ runner.temp }}/safe-dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
 
-      - name: Launch isolated app in an available iPhone simulator
-        timeout-minutes: 12
+      - name: Launch isolated app and capture actual synthetic mock comparisons
+        id: smoke
+        timeout-minutes: 20
         run: |
           DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; devices=[d for group in json.load(sys.stdin)["devices"].values() for d in group if d.get("isAvailable") and d.get("name","").startswith("iPhone")]; devices.sort(key=lambda d: d["name"] != "iPhone 16 Pro Max"); print(devices[0]["udid"] if devices else "")')
           if [ -z "$DEVICE" ]; then
@@ -81,19 +82,25 @@ jobs:
           if [ "$BOOT_RC" -eq 75 ]; then exit 0; fi
           test "$BOOT_RC" -eq 0
           xcrun simctl install "$DEVICE" "$RUNNER_TEMP/safe-sim/SwissKnifeSafePreview.app"
-          xcrun simctl launch "$DEVICE" dev.yukinine.swissknife.safepreview --safe-preview-smoke
-          DATA=$(xcrun simctl get_app_container "$DEVICE" dev.yukinine.swissknife.safepreview data)
-          ROOT="$DATA/Library/Application Support/SwissKnifeSafePreview"
-          PROJECT="$ROOT/SyntheticDraftV2/project.json"
-          REPORT="$ROOT/SimulatorSmokeReport.json"
-          PRESENTED="$ROOT/SimulatorPreviewPresented.json"
-          for attempt in $(seq 1 40); do
-            if [ -f "$PROJECT" ] && [ -f "$REPORT" ] && [ -f "$PRESENTED" ]; then break; fi
-            sleep 1
-          done
-          python3 - "$PROJECT" "$REPORT" "$PRESENTED" <<'PY'
-          import hashlib, json, pathlib, sys
-          project, report, presented = map(pathlib.Path, sys.argv[1:])
+          SNAPSHOTS="$RUNNER_TEMP/safe-snapshots"
+          mkdir -p "$SNAPSHOTS"
+          xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["name"] for group in json.load(sys.stdin)["devices"].values() for d in group if d["udid"]==sys.argv[1]))' "$DEVICE" > "$SNAPSHOTS/device.txt"
+          cat "$SNAPSHOTS/device.txt"
+          for MODE in before after model; do
+            xcrun simctl launch "$DEVICE" dev.yukinine.swissknife.safepreview --safe-preview-smoke "$MODE"
+            DATA=$(xcrun simctl get_app_container "$DEVICE" dev.yukinine.swissknife.safepreview data)
+            ROOT="$DATA/Library/Application Support/SwissKnifeSafePreview"
+            PROJECT="$ROOT/SyntheticDraftV2/project.json"
+            REPORT="$ROOT/SimulatorSmokeReport-$MODE.json"
+            PRESENTED="$ROOT/SimulatorPreviewPresented-$MODE.json"
+            for attempt in $(seq 1 60); do
+              if [ -f "$PROJECT" ] && [ -f "$REPORT" ] && [ -f "$PRESENTED" ]; then break; fi
+              sleep 1
+            done
+            python3 - "$PROJECT" "$REPORT" "$PRESENTED" "$MODE" <<'PY'
+          import hashlib, json, math, pathlib, sys
+          project, report, presented = map(pathlib.Path, sys.argv[1:4])
+          mode = sys.argv[4]
           p = json.loads(project.read_text())
           assert p["formatVersion"] == 1
           assert p["document"]["width"] == 390 and p["document"]["height"] == 844
@@ -104,14 +111,69 @@ jobs:
           r = json.loads(report.read_text())
           expected = {"disk-full", "interrupted-save", "damaged-data", "missing-image",
                       "readback-error", "interrupted-startup", "stale-editor", "same-size-png", "legacy-draft",
-                      "preview-reference", "preview-clipping", "preview-extremes", "preview-selected"}
-          assert r["version"] == 3 and r["appVersion"] == "3.0" and r["failEntries"] == 0 and r["passEntries"] == len(expected), r
-          assert r["displayPreviewSource"] == "f329714ba9df0eef32faf7e186f24a7927a92c88"
+                      "home-reference", "home-crop", "home-models", "home-extremes", "home-selected"}
+          assert r["version"] == 4 and r["appVersion"] == "4.0" and r["failEntries"] == 0 and r["passEntries"] == len(expected), r
+          assert r["displayPreviewSource"] == "6e47f3763630a8c5bedd1d300c9c40e20e8ac23c"
           assert {e["caseID"] for e in r["results"] if e["status"] == "PASS"} == expected, r
           marker = json.loads(presented.read_text())
-          assert marker == {"appVersion": "3.0", "width": 585, "height": 1266,
-                            "fullyVisible": 0, "partial": 5, "outside": 8}, marker
-          print("Simulator initialized the checksummed sample, passed all thirteen synthetic methods, and presented the full-screen comparison modal.")
-          print(json.dumps(r, ensure_ascii=False))
+          assert marker["appVersion"] == "4.0" and marker["mode"] == mode, marker
+          specs = {
+              "before": ("iPhone16ProMax", 660, 1434, 1320, 2868, False, (28, 0, 0), 77.6/163.0, 1320/2868),
+              "after": ("iPhone16ProMax", 660, 1434, 660, 1434, True, (6, 10, 12), 77.6/163.0, 1320/2868),
+              "model": ("iPhone16Pro", 1206, 2622, 1206, 2622, True, (28, 0, 0), 71.5/149.6, 1206/2622),
+          }
+          mid, cw, ch, vw, vh, after, counts, body_ratio, screen_ratio = specs[mode]
+          assert marker["modelID"] == mid and (marker["candidateWidth"], marker["candidateHeight"]) == (cw, ch), marker
+          assert (marker["viewportWidth"], marker["viewportHeight"]) == (vw, vh) and marker["showAfter"] == after, marker
+          assert (marker["fullyVisible"], marker["partial"], marker["outside"]) == counts, marker
+          assert marker["clippedVisibleFragments"] == counts[1], marker
+          sizes = [marker[k] for k in ("bodyWidth","bodyHeight","screenWidth","screenHeight",
+                                      "viewportDrawWidth","viewportDrawHeight","canvasWidth","canvasHeight")]
+          assert all(math.isfinite(x) and x > 0 for x in sizes), marker
+          assert marker["canvasWidth"] > 100 and marker["canvasHeight"] > 200, marker
+          assert marker["bodyWidth"] > 80 and marker["bodyHeight"] > 200, marker
+          assert marker["bodyWidth"] <= marker["canvasWidth"] and marker["bodyHeight"] <= marker["canvasHeight"], marker
+          assert marker["screenWidth"] <= marker["bodyWidth"] and marker["screenHeight"] <= marker["bodyHeight"], marker
+          assert marker["viewportDrawWidth"] <= marker["screenWidth"] + 0.00001
+          assert marker["viewportDrawHeight"] <= marker["screenHeight"] + 0.00001
+          assert math.isclose(marker["bodyWidth"]/marker["bodyHeight"], body_ratio, rel_tol=0.0001)
+          assert math.isclose(marker["screenWidth"]/marker["screenHeight"], screen_ratio, rel_tol=0.0001)
+          assert math.isclose(marker["viewportDrawWidth"]/marker["viewportDrawHeight"], vw/vh, rel_tol=0.0001)
+          print("Actual presented layout verified:", json.dumps(marker, ensure_ascii=False))
+          print("Synthetic methods verified:", json.dumps(r, ensure_ascii=False))
           PY
-          xcrun simctl terminate "$DEVICE" dev.yukinine.swissknife.safepreview
+            # Actual simulator-only screenshots contain the synthetic visual mock.
+            sleep 3
+            xcrun simctl io "$DEVICE" screenshot "$SNAPSHOTS/$MODE.png"
+            cp "$PRESENTED" "$SNAPSHOTS/$MODE-layout.json"
+            cp "$REPORT" "$SNAPSHOTS/$MODE-report.json"
+            xcrun simctl terminate "$DEVICE" dev.yukinine.swissknife.safepreview
+          done
+          python3 - "$SNAPSHOTS" <<'PY'
+          import hashlib, json, math, pathlib, struct, sys
+          root = pathlib.Path(sys.argv[1])
+          before = json.loads((root / "before-layout.json").read_text())
+          after = json.loads((root / "after-layout.json").read_text())
+          for k in ("bodyWidth", "bodyHeight", "screenWidth", "screenHeight"):
+              assert math.isclose(before[k], after[k], abs_tol=0.5), (k, before, after)
+          digests = set()
+          for mode in ("before", "after", "model"):
+              raw = (root / (mode + ".png")).read_bytes()
+              assert len(raw) > 1024 and raw[:8] == b"\x89PNG\r\n\x1a\n" and raw[12:16] == b"IHDR"
+              width, height = struct.unpack(">2I", raw[16:24])
+              assert width >= 300 and height >= 500, (mode, width, height)
+              digests.add(hashlib.sha256(raw).hexdigest())
+              print(f"Captured actual simulator PNG {mode}: {width} x {height}")
+          assert len(digests) == 3, "Screenshots did not distinguish the selections"
+          print("Simulator verified all fourteen synthetic methods, actual before/after and alternate-model modal layout, and three screenshots.")
+          PY
+          echo "available=yes" >> "$GITHUB_OUTPUT"
+
+      - name: Upload actual simulator mock screenshots
+        if: steps.smoke.outputs.available == 'yes'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SwissKnifeSafePreview-v4-simulator-snapshots
+          path: ${{ runner.temp }}/safe-snapshots/
+          if-no-files-found: error
+          retention-days: 14

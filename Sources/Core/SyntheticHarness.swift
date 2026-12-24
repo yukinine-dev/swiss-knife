@@ -442,4 +442,115 @@ nonisolated final class SyntheticHarness {
         return "PASS: \(candidate.label) (\(candidate.aspectLabel)): \(report.fullyVisible) fully visible, \(report.partiallyVisible) partial, \(report.outside) outside. Bounded synthetic drawing only; not iOS compatibility."
     }
 
+
+    // V4 uses only explicit, verified Apple model references and a synthetic
+    // fixed home screen. Never a real device screen or resolution operation.
+    private func verifyHomeDrawing(_ layout: DisplayHomeLayout) throws {
+        for container in [(360.0, 640.0), (Double.greatestFiniteMagnitude, Double.greatestFiniteMagnitude)] {
+            guard let drawing = layout.drawing(maxWidth: container.0, maxHeight: container.1) else {
+                throw HarnessFailure.check("No finite bounded phone mock.")
+            }
+            func inside(_ r: DisplayHomeLayout.Rect, _ bounds: DisplayHomeLayout.Rect) -> Bool {
+                [r.x, r.y, r.width, r.height, r.maxX, r.maxY].allSatisfy(\.isFinite) &&
+                    r.width > 0 && r.height > 0 &&
+                    r.x + 0.000001 >= bounds.x && r.y + 0.000001 >= bounds.y &&
+                    r.maxX <= bounds.maxX + 0.000001 && r.maxY <= bounds.maxY + 0.000001
+            }
+            let containerRect = DisplayHomeLayout.Rect(x: 0, y: 0,
+                width: drawing.container.width, height: drawing.container.height)
+            try require(containerRect.width <= DisplayHomeLayout.maximumDrawingExtent &&
+                        containerRect.height <= DisplayHomeLayout.maximumDrawingExtent &&
+                        inside(drawing.body, containerRect) && inside(drawing.screen, drawing.body) &&
+                        inside(drawing.viewport, drawing.screen), "Phone body/screen/viewport exceeded bounds.")
+            var fragments = drawing.elements.map(\.fragment)
+            if let dock = drawing.dockBackground { fragments.append(dock) }
+            for fragment in fragments {
+                try require(inside(fragment.visibleFrame, drawing.viewport), "Visible mock fragment exceeded viewport.")
+                if let full = fragment.fullFrame {
+                    try require([full.x, full.y, full.width, full.height, full.maxX, full.maxY].allSatisfy {
+                        $0.isFinite && abs($0) <= DisplayHomeLayout.maximumPrimitiveExtent
+                    }, "Unbounded primitive reached mock drawing.")
+                }
+            }
+        }
+        try require(layout.report.total == 28, "Unexpected home-screen sample block count.")
+    }
+
+    func testHomeReference() throws -> String {
+        let model = DisplayPhoneModel.iPhone16ProMax
+        let layout = DisplayHomeLayout(model: model, viewport: model.native)
+        try verifyHomeDrawing(layout)
+        try require(layout.report.fullyVisible == 28 && !layout.report.hasClipping,
+                    "Reference home screen must show all 28 blocks.")
+        return "PASS: iPhone 16 Pro Max reference 1320 × 2868; 28 fully visible, 0 partial, 0 outside. Mock only."
+    }
+
+    func testHomeCrop() throws -> String {
+        let model = DisplayPhoneModel.iPhone16ProMax
+        let before = DisplayHomeLayout(model: model, viewport: model.native)
+        let after = DisplayHomeLayout(model: model, viewport: model.halfExample)
+        try verifyHomeDrawing(before)
+        try verifyHomeDrawing(after)
+        guard let a = before.drawing(maxWidth: 360, maxHeight: 640),
+              let b = after.drawing(maxWidth: 360, maxHeight: 640),
+              let clipped = b.elements.first(where: { $0.element == .app(4) }),
+              let full = clipped.fragment.fullFrame else {
+            throw HarnessFailure.check("Expected a visible, bounded clipped app icon.")
+        }
+        try require(a.body == b.body && a.screen == b.screen, "Mock body or screen changed with candidate.")
+        try require(before.placements.map(\.frame) == after.placements.map(\.frame), "Home layout was silently changed.")
+        try require(clipped.clipped && clipped.fragment.visibleFrame.width < full.width &&
+                    clipped.fragment.visibleFrame.height < full.height, "Clipped icon lost its original frame.")
+        try require(after.report.fullyVisible == 6 && after.report.partiallyVisible == 10 && after.report.outside == 12,
+                    "Expected the centered half-size viewport to show 6 full, 10 partial and 12 outside.")
+        return "PASS: 660 × 1434 centered example: 6 fully visible, 10 partial, 12 outside; same model body, original icon frames retained."
+    }
+
+    func testHomeModels() throws -> String {
+        let expected: [(DisplayPhoneModel, Int, Int)] = [
+            (.iPhone16ProMax, 1320, 2868), (.iPhone16Pro, 1206, 2622),
+            (.iPhone15ProMax, 1290, 2796), (.iPhone16, 1179, 2556)
+        ]
+        for (model, width, height) in expected {
+            try require(model.native.width == width && model.native.height == height,
+                        "Unexpected published model reference.")
+            let layout = DisplayHomeLayout(model: model, viewport: model.native)
+            try verifyHomeDrawing(layout)
+            try require(layout.report.fullyVisible == 28, "Reference home screen did not show all blocks.")
+        }
+        let maxModel = DisplayHomeLayout(model: .iPhone16ProMax, viewport: DisplayPhoneModel.iPhone16ProMax.native)
+        let proModel = DisplayHomeLayout(model: .iPhone16Pro, viewport: DisplayPhoneModel.iPhone16Pro.native)
+        guard let a = maxModel.drawing(maxWidth: 360, maxHeight: 640),
+              let b = proModel.drawing(maxWidth: 360, maxHeight: 640) else {
+            throw HarnessFailure.check("Missing model body geometry.")
+        }
+        try require(a.body != b.body, "Different models unexpectedly used identical body geometry.")
+        return "PASS: four published model references checked, all 28 sample blocks visible at each reference; body proportions differ."
+    }
+
+    func testHomeExtremes() throws -> String {
+        for model in DisplayPhoneModel.allCases {
+            for pair in [(1, 8192), (8192, 1), (8192, 8192), (1, 1), (28, 1)] {
+                guard let candidate = DisplayPreviewDimensions(width: pair.0, height: pair.1) else {
+                    throw HarnessFailure.check("Unexpected invalid synthetic test dimensions.")
+                }
+                try verifyHomeDrawing(DisplayHomeLayout(model: model, viewport: candidate))
+            }
+        }
+        return "PASS: extreme centered viewports stayed in the fixed phone screen; no candidate-sized bitmap or resource-exhaustion test."
+    }
+
+    func testSelectedHome(model: DisplayPhoneModel, candidate: DisplayPreviewDimensions) throws -> String {
+        let layout = DisplayHomeLayout(model: model, viewport: candidate)
+        let before = DisplayHomeLayout(model: model, viewport: model.native)
+        try verifyHomeDrawing(layout)
+        guard let a = before.drawing(maxWidth: 360, maxHeight: 640),
+              let b = layout.drawing(maxWidth: 360, maxHeight: 640) else {
+            throw HarnessFailure.check("Missing before/after model geometry.")
+        }
+        try require(a.body == b.body && a.screen == b.screen, "Selected drawing changed mock body or screen.")
+        let report = layout.report
+        return "PASS: \(model.title) · \(candidate.label): \(report.fullyVisible) fully visible, \(report.partiallyVisible) partial, \(report.outside) outside. Bounded centered mock only; not iOS compatibility."
+    }
+
 }

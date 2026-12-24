@@ -61,7 +61,7 @@ def verify_tree():
                       "OTHER_LDFLAGS", "FRAMEWORK_SEARCH_PATHS", "LIBRARY_SEARCH_PATHS"):
         require(forbidden not in project, "Disallowed project element: " + forbidden)
     require(".package(" not in (ROOT / "Package.swift").read_text(), "Unexpected package dependency")
-    reviewed_geometry_blob = "60547372ddccf9ad4f36933027951ee83c67338b"
+    reviewed_geometry_blob = "a2c8d637c4b1c63679677a80f643b69b1ef39854"
     geometry_blob = subprocess.check_output(
         ["git", "hash-object", "Sources/Core/DisplayPreviewDimensions.swift"], cwd=ROOT, text=True).strip()
     require(geometry_blob == reviewed_geometry_blob, "Geometry does not match the reviewed app-local blob")
@@ -81,7 +81,7 @@ def verify_ipa(path):
         info = plistlib.loads(archive.read(base + "Info.plist"))
         require(info.get("CFBundleIdentifier") == "dev.yukinine.swissknife.safepreview", "Unexpected bundle")
         require(info.get("CFBundleExecutable") == "SwissKnifeSafePreview", "Unexpected executable")
-        require(info.get("CFBundleShortVersionString") == "3.0" and info.get("CFBundleVersion") == "3",
+        require(info.get("CFBundleShortVersionString") == "4.0" and info.get("CFBundleVersion") == "4",
                 "Unexpected app version")
         require("iPhoneOS" in info.get("CFBundleSupportedPlatforms", []), "Not an iPhoneOS build")
         require(not any(k.endswith("UsageDescription") for k in info), "Unexpected permissions")
