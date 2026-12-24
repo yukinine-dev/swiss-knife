@@ -93,10 +93,31 @@ jobs:
             PROJECT="$ROOT/SyntheticDraftV2/project.json"
             REPORT="$ROOT/SimulatorSmokeReport-$MODE.json"
             PRESENTED="$ROOT/SimulatorPreviewPresented-$MODE.json"
-            for attempt in $(seq 1 60); do
-              if [ -f "$PROJECT" ] && [ -f "$REPORT" ] && [ -f "$PRESENTED" ]; then break; fi
-              sleep 1
-            done
+            # SwiftUI can emit a provisional geometry while the sheet transitions
+            # from an unconstrained initial frame to its actual iPhone layout.
+            # Wait for two matching, full-size measurements. This is not a skip:
+            # a permanently small, missing or unstable presentation fails.
+            python3 - "$PROJECT" "$REPORT" "$PRESENTED" <<'PY'
+          import json, pathlib, sys, time
+          project, report, presented = map(pathlib.Path, sys.argv[1:4])
+          deadline = time.monotonic() + 120
+          previous = None
+          marker = None
+          while time.monotonic() < deadline:
+              try:
+                  marker = json.loads(presented.read_text()) if project.is_file() and report.is_file() else None
+              except (FileNotFoundError, json.JSONDecodeError):
+                  marker = None
+              full = (marker is not None and
+                      marker["canvasWidth"] > 100 and marker["canvasHeight"] > 200 and
+                      marker["bodyWidth"] > 80 and marker["bodyHeight"] > 200)
+              if full and marker == previous:
+                  break
+              previous = marker if full else None
+              time.sleep(2)
+          else:
+              raise SystemExit(f"Full-size actual modal layout did not stabilize: {marker}")
+          PY
             python3 - "$PROJECT" "$REPORT" "$PRESENTED" "$MODE" <<'PY'
           import hashlib, json, math, pathlib, sys
           project, report, presented = map(pathlib.Path, sys.argv[1:4])
