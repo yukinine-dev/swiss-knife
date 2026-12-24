@@ -240,4 +240,37 @@ final class SafeArchiveTests: XCTestCase {
         XCTAssertEqual(try SafeArchive.readFiles(output, include: { _ in true }), ["nested/file": bytes])
         XCTAssertEqual(try Data(contentsOf: realDraft.appendingPathComponent("nested/file")), bytes)
     }
+
+    func testLowMemoryBudgetLeavesArchiveIntactAndCanRetry() throws {
+        let url = try archive([("first", Data([1, 2]), .file), ("second", Data([3, 4]), .file)])
+        let original = try Data(contentsOf: url)
+        // Simulate only three bytes of budget rather than exhausting actual RAM.
+        XCTAssertThrowsError(try SafeArchive.readFiles(url, memoryLimit: 3, include: { _ in true }))
+        XCTAssertEqual(try Data(contentsOf: url), original)
+        XCTAssertEqual(try SafeArchive.readFiles(url, memoryLimit: 2, include: { $0 == "first" }),
+                       ["first": Data([1, 2])])
+        XCTAssertEqual(try SafeArchive.readFiles(url, memoryLimit: 4, include: { _ in true }),
+                       ["first": Data([1, 2]), "second": Data([3, 4])])
+    }
+
+    func testCancelledExportNeverPublishesOrRunsResetCallback() throws {
+        let draft = root.appendingPathComponent("draft")
+        try FileManager.default.createDirectory(at: draft, withIntermediateDirectories: true)
+        let project = draft.appendingPathComponent("project.json")
+        let bytes = Data("synthetic draft".utf8)
+        try bytes.write(to: project)
+        let export = root.appendingPathComponent("export.zip")
+        var resetCalled = false
+        XCTAssertThrowsError(try SafeArchive.exportDirectory(draft, to: export,
+            checkpoint: { throw CocoaError(.userCancelled) },
+            afterVerifiedExport: { resetCalled = true }
+        ))
+        XCTAssertFalse(resetCalled)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: export.path))
+        XCTAssertEqual(try Data(contentsOf: project), bytes)
+        XCTAssertFalse(try FileManager.default.contentsOfDirectory(atPath: root.path)
+            .contains(where: { $0.hasPrefix(".backup-") }))
+        try SafeArchive.exportDirectory(draft, to: export)
+        XCTAssertEqual(try SafeArchive.readFiles(export, include: { _ in true }), ["project.json": bytes])
+    }
 }

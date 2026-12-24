@@ -122,4 +122,29 @@ final class SafePackageImportTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: earlier), original)
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: documents.path), [earlier.lastPathComponent])
     }
+
+    func testInjectedInsufficientSpaceKeepsOriginalAndPriorImport() throws {
+        let source = directory.appendingPathComponent("synthetic.tendies")
+        let bytes = Data([1, 2, 3])
+        try bytes.write(to: source)
+        let prior = try SafePackageImport.copy(from: source, to: documents)
+        var preflightCalled = false
+        XCTAssertThrowsError(try SafePackageImport.copy(
+            from: source, to: documents,
+            capacity: { destination, required in
+                preflightCalled = true
+                XCTAssertEqual(destination.path, self.documents.path)
+                XCTAssertEqual(required, UInt64(bytes.count))
+                throw FileSafetyError.insufficientSpace
+            },
+            checkpoint: { _ in XCTFail("Copy must stop before staging and readback") }
+        ))
+        XCTAssertTrue(preflightCalled)
+        XCTAssertEqual(try Data(contentsOf: source), bytes)
+        XCTAssertEqual(try Data(contentsOf: prior), bytes)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: documents.path), [prior.lastPathComponent])
+        // A subsequent ordinary import proves failure released the local gate.
+        let retry = try SafePackageImport.copy(from: source, to: documents)
+        XCTAssertEqual(try Data(contentsOf: retry), bytes)
+    }
 }

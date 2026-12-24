@@ -218,4 +218,26 @@ final class LaunchSafetyStoreTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: archive), original)
         XCTAssertTrue(reset.record.needsRecovery)
     }
+
+    func testReadbackExceptionAfterWriteLeavesInterruptedSessionForReopen() throws {
+        var bytes: Data?
+        var refuseRead = false
+        let store = try LaunchSafetyStore(read: {
+            if refuseRead { throw CocoaError(.fileReadUnknown) }
+            return bytes
+        }, write: { data in
+            bytes = data
+            refuseRead = true
+        })
+        XCTAssertThrowsError(try store.beginSession())
+        XCTAssertEqual(store.record.phase, .idle)
+        XCTAssertNil(store.record.sessionID)
+        // The write may already have reached storage. A new process must see
+        // the unresolved marker, not assume a clean start.
+        refuseRead = false
+        let reopened = try LaunchSafetyStore(read: { bytes }, write: { bytes = $0 })
+        XCTAssertEqual(reopened.record.phase, .starting)
+        XCTAssertTrue(reopened.record.needsRecovery)
+        XCTAssertNotNil(reopened.record.sessionID)
+    }
 }

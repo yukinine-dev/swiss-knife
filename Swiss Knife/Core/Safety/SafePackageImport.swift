@@ -34,13 +34,15 @@ nonisolated enum SafePackageImport {
 
     // Injectable failure boundary for app-local safety tests.
     static func copy(from source: URL, to documents: URL,
+                     capacity: (URL, UInt64) throws -> Void = FileSafety.freeSpace,
                      checkpoint: (URL) throws -> Void) throws -> URL {
         try OperationGate.shared.run {
-            try copyExclusively(from: source, to: documents, checkpoint: checkpoint)
+            try copyExclusively(from: source, to: documents, capacity: capacity, checkpoint: checkpoint)
         }
     }
 
     private static func copyExclusively(from source: URL, to documents: URL,
+                                        capacity: (URL, UInt64) throws -> Void,
                                         checkpoint: (URL) throws -> Void) throws -> URL {
         let ext = source.pathExtension.lowercased()
         guard source.isFileURL, ["passthm", "tendies"].contains(ext) else {
@@ -60,7 +62,7 @@ nonisolated enum SafePackageImport {
         let expected = Int(original.st_size)
 
         try FileSafety.directory(documents)
-        try FileSafety.freeSpace(at: documents, required: UInt64(expected))
+        try capacity(documents, UInt64(expected))
         let id = UUID().uuidString
         let staging = documents.appendingPathComponent(".import-\(id).partial")
         let destination = documents.appendingPathComponent("Imported-\(id).\(ext)")

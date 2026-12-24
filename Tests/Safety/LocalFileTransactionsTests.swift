@@ -283,4 +283,66 @@ final class LocalFileTransactionsTests: XCTestCase {
         XCTAssertThrowsError(try store().restore(record.id))
         XCTAssertEqual(try Data(contentsOf: file), after)
     }
+
+    func testInsufficientSpaceBeforeRestorePreservesCommittedDraftAndRecord() throws {
+        let written = try store().replace("project.json", with: after)
+        let full = LocalFileTransactions(root: root, allowed: ["project.json"], capacity: { _, _ in
+            throw FileSafetyError.insufficientSpace
+        })
+        XCTAssertThrowsError(try full.restore(written.id))
+        XCTAssertEqual(try Data(contentsOf: file), after)
+        XCTAssertEqual(try store().records().last?.state, .committed)
+        try store().restore(written.id)
+        XCTAssertEqual(try Data(contentsOf: file), before)
+    }
+
+    func testCancelledCreationRollbackRemainsRecoverableAfterReopen() throws {
+        try FileManager.default.removeItem(at: file)
+        let record = try store().replace("project.json", with: after)
+        XCTAssertThrowsError(try store(checkpoint: { phase in
+            if phase == "restored" { throw CocoaError(.userCancelled) }
+        }).restore(record.id))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertEqual(try store().records().last?.state, .reverting)
+        try store().restore(record.id)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertEqual(try store().records().last?.state, .reverted)
+    }
+
+    func testArchiveResetRefusesExistingExportWithoutTouchingDraft() throws {
+        let isolated = root.appendingPathComponent("isolated")
+        let nested = isolated.appendingPathComponent("Draft")
+        try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+        let project = nested.appendingPathComponent("project.json")
+        let export = isolated.appendingPathComponent("existing.zip")
+        let blocker = Data("existing backup must be kept".utf8)
+        try before.write(to: project)
+        try blocker.write(to: export)
+        XCTAssertThrowsError(try DraftRecoveryArchive.archiveAndReset(root: nested, export: export))
+        XCTAssertEqual(try Data(contentsOf: project), before)
+        XCTAssertEqual(try Data(contentsOf: export), blocker)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: isolated.appendingPathComponent("ArchivedDrafts").path))
+    }
+
+    func testArchivingFailureAfterVerifiedExportKeepsOriginalAndExport() throws {
+        let isolated = root.appendingPathComponent("isolated")
+        let nested = isolated.appendingPathComponent("Draft")
+        try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+        let project = nested.appendingPathComponent("project.json")
+        let export = isolated.appendingPathComponent("export.zip")
+        let blocker = isolated.appendingPathComponent("ArchivedDrafts")
+        try before.write(to: project)
+        try Data([42]).write(to: blocker)  // cannot create the archive directory
+        XCTAssertThrowsError(try DraftRecoveryArchive.archiveAndReset(root: nested, export: export))
+        XCTAssertEqual(try Data(contentsOf: project), before)
+        XCTAssertEqual(try Data(contentsOf: blocker), Data([42]))
+        XCTAssertEqual(try SafeArchive.readFiles(export, include: { _ in true }), ["project.json": before])
+        // Only after resolving the blocker can another verified export permit reset.
+        try FileManager.default.removeItem(at: blocker)
+        let retry = isolated.appendingPathComponent("retry.zip")
+        try DraftRecoveryArchive.archiveAndReset(root: nested, export: retry)
+        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: nested.path).isEmpty)
+        XCTAssertEqual(try SafeArchive.readFiles(retry, include: { _ in true }), ["project.json": before])
+        XCTAssertEqual(try SafeArchive.readFiles(export, include: { _ in true }), ["project.json": before])
+    }
 }
