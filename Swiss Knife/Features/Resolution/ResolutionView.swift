@@ -169,6 +169,11 @@ private struct DisplayHomePreviewPanel: View {
             }
             if let selected {
                 let layout = DisplayHomeLayout(model: model, viewport: selected)
+                let fit = layout.report
+                Text("\(RecoveryText.text("displayPreviewFullyVisible")): \(fit.fullyVisible)/\(fit.total) · \(RecoveryText.text("displayPreviewPartial")): \(fit.partiallyVisible) · \(RecoveryText.text("displayPreviewOutside")): \(fit.outside)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundColor(fit.hasClipping ? .orange : .secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 DisplayHomeCanvas(layout: layout, labels: (0..<DisplayHomeLayout.gridCount).map {
                     RecoveryText.text("displayHomeIcon\($0)")
                 })
@@ -246,10 +251,6 @@ private struct DisplayHomeFitSummary: View {
             Text(RecoveryText.text("displayPreviewRelativeSize") + ": " +
                  String(format: "%.2f%% × %.2f%%", layout.relativeWidthPercent, layout.relativeHeightPercent))
                 .font(.caption.monospacedDigit())
-            Text("\(RecoveryText.text("displayPreviewFullyVisible")): \(fit.fullyVisible)/\(fit.total)")
-                .font(.caption)
-            Text("\(RecoveryText.text("displayPreviewPartial")): \(fit.partiallyVisible) · \(RecoveryText.text("displayPreviewOutside")): \(fit.outside)")
-                .font(.caption)
             Text(RecoveryText.text(fit.hasClipping ? "displayPreviewFitClipping" : "displayPreviewFitAll"))
                 .font(.caption.weight(.medium))
                 .foregroundColor(fit.hasClipping ? .orange : .secondary)
@@ -278,7 +279,7 @@ private struct DisplayHomeFullScreen: View {
                         Text(RecoveryText.text("displayHomeShortWarning")).font(.caption)
                         DisplayHomePreviewPanel(model: $model, widthText: $widthText, heightText: $heightText,
                                                 showAfter: $showAfter,
-                                                drawingHeight: max(260, min(680, proxy.size.height - 250)))
+                                                drawingHeight: max(260, min(680, proxy.size.height - 288)))
                         Text(RecoveryText.text("displayPreviewDisclaimer")).font(.caption)
                     }
                     .padding()
@@ -526,13 +527,27 @@ private struct DisplayHomeCanvas: View {
 
     private func drawText(_ value: String, in rect: CGRect, color: Color,
                           weight: Font.Weight = .regular, maximum: CGFloat, context: GraphicsContext) {
-        let estimate = max(1, CGFloat(value.count) * 0.55)
-        let pointSize = min(maximum, rect.height * 0.83, rect.width * 0.97 / estimate)
-        guard pointSize >= 2 else { return }
+        // Fit the actual resolved glyphs, not an estimated character width.
+        // Measure the full label before the outer viewport clip. Thus short
+        // and long labels fit at reference size; only genuine viewport crops
+        // hide fragments in the candidate drawing.
+        let available = CGSize(width: rect.width * 0.92, height: rect.height * 0.92)
+        let measureLimit = CGSize(width: 4096, height: 4096)
+        var pointSize = min(maximum, rect.height * 0.72)
         var c = context
         c.clip(to: Path(rect))
-        c.draw(Text(value).font(.system(size: pointSize, weight: weight)).foregroundColor(color),
-               at: CGPoint(x: rect.midX, y: rect.midY))
+        for _ in 0..<4 {
+            guard pointSize.isFinite, pointSize >= 2 else { return }
+            let resolved = c.resolve(Text(value).font(.system(size: pointSize, weight: weight)).foregroundColor(color))
+            let measured = resolved.measure(in: measureLimit)
+            guard measured.width.isFinite, measured.height.isFinite,
+                  measured.width > 0, measured.height > 0 else { return }
+            if measured.width <= available.width && measured.height <= available.height {
+                c.draw(resolved, at: CGPoint(x: rect.midX, y: rect.midY))
+                return
+            }
+            pointSize *= min(0.90, min(available.width / measured.width, available.height / measured.height) * 0.94)
+        }
     }
 
     private func drawSymbol(_ name: String, in rect: CGRect, color: Color,
