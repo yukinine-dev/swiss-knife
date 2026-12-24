@@ -370,4 +370,76 @@ nonisolated final class SyntheticHarness {
         }
     }
 
+
+    // Fixed stand-alone example only; do not read device screen metrics.
+    static let displayReference = DisplayPreviewDimensions(width: 1170, height: 2532)!
+    static let croppedViewport = DisplayPreviewDimensions(width: 585, height: 1266)!
+
+    private func verifyDrawing(_ layout: DisplayPreviewLayout) throws {
+        for container in [(360.0, 640.0), (Double.greatestFiniteMagnitude, Double.greatestFiniteMagnitude)] {
+            guard let drawing = layout.drawing(maxWidth: container.0, maxHeight: container.1) else {
+                throw HarnessFailure.check("No finite bounded synthetic drawing.")
+            }
+            try require(drawing.viewport.width.isFinite && drawing.viewport.height.isFinite &&
+                        drawing.viewport.width > 0 && drawing.viewport.height > 0 &&
+                        drawing.viewport.width <= min(container.0, DisplayPreviewLayout.maximumDrawingExtent) &&
+                        drawing.viewport.height <= min(container.1, DisplayPreviewLayout.maximumDrawingExtent),
+                        "Synthetic viewport exceeded bounds.")
+            var rectangles = drawing.elements.map(\.visibleFrame)
+            if let region = drawing.referenceVisible { rectangles.append(region) }
+            for frame in rectangles {
+                try require(frame.x.isFinite && frame.y.isFinite && frame.width.isFinite && frame.height.isFinite &&
+                            frame.x >= 0 && frame.y >= 0 && frame.width > 0 && frame.height > 0 &&
+                            frame.maxX <= drawing.viewport.width + 0.000001 &&
+                            frame.maxY <= drawing.viewport.height + 0.000001,
+                            "A visible synthetic fragment exceeded the drawing.")
+            }
+        }
+        try require(layout.report.total == DisplayPreviewLayout.Element.allCases.count, "Unexpected sample block count.")
+    }
+
+    func testPreviewReference() throws -> String {
+        let reference = Self.displayReference
+        let layout = DisplayPreviewLayout(reference: reference, viewport: reference)
+        try verifyDrawing(layout)
+        try require(layout.report.fullyVisible == 13 && !layout.report.hasClipping,
+                    "Reference sample must show all 13 blocks.")
+        return "PASS: reference \(reference.label): 13 fully visible, 0 partial, 0 outside. Drawing only."
+    }
+
+    func testPreviewClipping() throws -> String {
+        let reference = Self.displayReference
+        let full = DisplayPreviewLayout(reference: reference, viewport: reference)
+        let layout = DisplayPreviewLayout(reference: reference, viewport: Self.croppedViewport)
+        try verifyDrawing(layout)
+        try require(layout.placements.map(\.frame) == full.placements.map(\.frame), "Sample was silently relaid out.")
+        try require(layout.report.fullyVisible == 0 && layout.report.partiallyVisible == 5 && layout.report.outside == 8,
+                    "Expected the fixed half-size example to clip 5 blocks and hide 8.")
+        return "PASS: 585 × 1266: 0 fully visible, 5 partial, 8 outside; fixed sample was not shrunk."
+    }
+
+    func testPreviewExtremes() throws -> String {
+        let reference = Self.displayReference
+        for pair in [(1, 8192), (8192, 1), (1, 1), (8192, 8192)] {
+            guard let candidate = DisplayPreviewDimensions(width: pair.0, height: pair.1) else {
+                throw HarnessFailure.check("Expected valid bounded test dimensions.")
+            }
+            let layout = DisplayPreviewLayout(reference: reference, viewport: candidate)
+            try verifyDrawing(layout)
+            if pair.0 == 1 || pair.1 == 1 {
+                try require(layout.report.outside == 13, "Expected tiny dimension to hide all fixed reference blocks.")
+            } else {
+                try require(layout.report.fullyVisible == 13, "Expected larger drawing to contain the sample.")
+            }
+        }
+        return "PASS: all four extreme synthetic sizes produced bounded geometry; no candidate-sized bitmap or resource-exhaustion test."
+    }
+
+    func testSelectedPreview(_ candidate: DisplayPreviewDimensions) throws -> String {
+        let layout = DisplayPreviewLayout(reference: Self.displayReference, viewport: candidate)
+        try verifyDrawing(layout)
+        let report = layout.report
+        return "PASS: \(candidate.label) (\(candidate.aspectLabel)): \(report.fullyVisible) fully visible, \(report.partiallyVisible) partial, \(report.outside) outside. Bounded synthetic drawing only; not iOS compatibility."
+    }
+
 }

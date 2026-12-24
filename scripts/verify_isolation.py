@@ -11,6 +11,7 @@ import zipfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SOURCES = {
     "Sources/Core/OperationGate.swift",
+    "Sources/Core/DisplayPreviewDimensions.swift",
     "Sources/Core/LocalFileTransactions.swift",
     "Sources/Core/LocalDraftReader.swift",
     "Sources/Core/LaunchSafetyStore.swift",
@@ -21,7 +22,8 @@ EXPECTED = SOURCES | {
     ".github/workflows/safe-preview.yml", "Package.swift", "README.md",
     "SafePreview.xcodeproj/project.pbxproj", "Tests/SyntheticHarnessTests.swift",
     "Tests/LaunchSafetyStoreTests.swift", "Tests/LocalDraftReaderTests.swift",
-    "Tests/LocalFileTransactionsTests.swift", "scripts/verify_isolation.py",
+    "Tests/LocalFileTransactionsTests.swift", "Tests/DisplayPreviewDimensionsTests.swift",
+    "scripts/verify_isolation.py",
 }
 IMPORTS = {"Foundation", "Darwin", "CryptoKit", "SwiftUI", "UniformTypeIdentifiers",
            "XCTest", "SafePreviewCore", "PackageDescription"}
@@ -49,7 +51,8 @@ def verify_tree():
         for forbidden in ("@_silgen_name", "dlopen(", "dlsym(", "mach_vm_", "task_for_pid(",
                           "Process(", "/System/", "/var/mobile/", "NSAppleScript",
                           "URLSession", "UIApplication.shared", "PHPhotoLibrary",
-                          "NSHomeDirectory()", "posix_spawn(", "execve("):
+                          "NSHomeDirectory()", "posix_spawn(", "execve(", "UIScreen", "UIDevice",
+                          "CFPreferences", "DisplayChangeAdmission", "ResolutionManager", "SwissKnifeManager"):
             require(forbidden not in text, f"Disallowed source reference in {path}")
     project = (ROOT / "SafePreview.xcodeproj/project.pbxproj").read_text()
     require(project.count("isa = PBXNativeTarget;") == 1, "Expected exactly one app target")
@@ -58,7 +61,11 @@ def verify_tree():
                       "OTHER_LDFLAGS", "FRAMEWORK_SEARCH_PATHS", "LIBRARY_SEARCH_PATHS"):
         require(forbidden not in project, "Disallowed project element: " + forbidden)
     require(".package(" not in (ROOT / "Package.swift").read_text(), "Unexpected package dependency")
-    print("Verified exact standalone tree and source/project allowlist.")
+    reviewed_geometry_blob = "60547372ddccf9ad4f36933027951ee83c67338b"
+    geometry_blob = subprocess.check_output(
+        ["git", "hash-object", "Sources/Core/DisplayPreviewDimensions.swift"], cwd=ROOT, text=True).strip()
+    require(geometry_blob == reviewed_geometry_blob, "Geometry does not match the reviewed app-local blob")
+    print("Verified exact standalone tree, source/project allowlist, and reviewed geometry blob.")
 
 def verify_ipa(path):
     base = "Payload/SwissKnifeSafePreview.app/"
@@ -74,7 +81,7 @@ def verify_ipa(path):
         info = plistlib.loads(archive.read(base + "Info.plist"))
         require(info.get("CFBundleIdentifier") == "dev.yukinine.swissknife.safepreview", "Unexpected bundle")
         require(info.get("CFBundleExecutable") == "SwissKnifeSafePreview", "Unexpected executable")
-        require(info.get("CFBundleShortVersionString") == "2.0" and info.get("CFBundleVersion") == "2",
+        require(info.get("CFBundleShortVersionString") == "3.0" and info.get("CFBundleVersion") == "3",
                 "Unexpected app version")
         require("iPhoneOS" in info.get("CFBundleSupportedPlatforms", []), "Not an iPhoneOS build")
         require(not any(k.endswith("UsageDescription") for k in info), "Unexpected permissions")

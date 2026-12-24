@@ -10,16 +10,18 @@
   0000000000000000000000CB = {isa = PBXBuildFile; fileRef = 000000000000000000000067; };
   0000000000000000000000CC = {isa = PBXBuildFile; fileRef = 000000000000000000000068; };
   0000000000000000000000CD = {isa = PBXBuildFile; fileRef = 000000000000000000000069; };
+  0000000000000000000000CE = {isa = PBXBuildFile; fileRef = 00000000000000000000006A; };
   000000000000000000000064 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Core/OperationGate.swift"; sourceTree = "<group>"; };
   000000000000000000000065 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Core/LocalFileTransactions.swift"; sourceTree = "<group>"; };
   000000000000000000000066 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Core/LocalDraftReader.swift"; sourceTree = "<group>"; };
   000000000000000000000067 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Core/LaunchSafetyStore.swift"; sourceTree = "<group>"; };
   000000000000000000000068 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Core/SyntheticHarness.swift"; sourceTree = "<group>"; };
   000000000000000000000069 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/App/SafePreviewApp.swift"; sourceTree = "<group>"; };
+  00000000000000000000006A = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Core/DisplayPreviewDimensions.swift"; sourceTree = "<group>"; };
   000000000000000000000004 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SwissKnifeSafePreview.app; sourceTree = BUILT_PRODUCTS_DIR; };
-  000000000000000000000002 = {isa = PBXGroup; children = (000000000000000000000064, 000000000000000000000065, 000000000000000000000066, 000000000000000000000067, 000000000000000000000068, 000000000000000000000069, 000000000000000000000003); sourceTree = "<group>"; };
+  000000000000000000000002 = {isa = PBXGroup; children = (000000000000000000000064, 000000000000000000000065, 000000000000000000000066, 000000000000000000000067, 000000000000000000000068, 000000000000000000000069, 00000000000000000000006A, 000000000000000000000003); sourceTree = "<group>"; };
   000000000000000000000003 = {isa = PBXGroup; children = (000000000000000000000004); name = Products; sourceTree = "<group>"; };
-  000000000000000000000006 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (0000000000000000000000C8, 0000000000000000000000C9, 0000000000000000000000CA, 0000000000000000000000CB, 0000000000000000000000CC, 0000000000000000000000CD); runOnlyForDeploymentPostprocessing = 0; };
+  000000000000000000000006 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (0000000000000000000000C8, 0000000000000000000000C9, 0000000000000000000000CA, 0000000000000000000000CB, 0000000000000000000000CC, 0000000000000000000000CD, 0000000000000000000000CE); runOnlyForDeploymentPostprocessing = 0; };
   000000000000000000000007 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
   000000000000000000000008 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
   000000000000000000000005 = {
@@ -80,8 +82,8 @@
     INFOPLIST_KEY_CFBundleDisplayName = "Swiss Knife Safe";
     INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
     INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-    CURRENT_PROJECT_VERSION = 2;
-    MARKETING_VERSION = 2.0;
+    CURRENT_PROJECT_VERSION = 3;
+    MARKETING_VERSION = 3.0;
     TARGETED_DEVICE_FAMILY = "1,2";
     SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
     CODE_SIGNING_ALLOWED = NO;
@@ -99,8 +101,8 @@
     INFOPLIST_KEY_CFBundleDisplayName = "Swiss Knife Safe";
     INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
     INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-    CURRENT_PROJECT_VERSION = 2;
-    MARKETING_VERSION = 2.0;
+    CURRENT_PROJECT_VERSION = 3;
+    MARKETING_VERSION = 3.0;
     TARGETED_DEVICE_FAMILY = "1,2";
     SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
     CODE_SIGNING_ALLOWED = NO;

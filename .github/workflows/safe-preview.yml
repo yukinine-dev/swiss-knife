@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   safe-preview:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 25
     steps:
       - name: Checkout only standalone branch
@@ -41,16 +41,16 @@ jobs:
           python3 scripts/verify_isolation.py --libraries "$RUNNER_TEMP/libraries.txt"
           mkdir -p "$RUNNER_TEMP/safe-package/Payload" "$RUNNER_TEMP/safe-dist"
           cp -R "$APP" "$RUNNER_TEMP/safe-package/Payload/"
-          (cd "$RUNNER_TEMP/safe-package" && zip -rq -X "$RUNNER_TEMP/safe-dist/SwissKnifeSafePreview-v2.ipa" Payload)
-          python3 scripts/verify_isolation.py --ipa "$RUNNER_TEMP/safe-dist/SwissKnifeSafePreview-v2.ipa"
-          (cd "$RUNNER_TEMP/safe-dist" && shasum -a 256 SwissKnifeSafePreview-v2.ipa > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          (cd "$RUNNER_TEMP/safe-package" && zip -rq -X "$RUNNER_TEMP/safe-dist/SwissKnifeSafePreview-v3.ipa" Payload)
+          python3 scripts/verify_isolation.py --ipa "$RUNNER_TEMP/safe-dist/SwissKnifeSafePreview-v3.ipa"
+          (cd "$RUNNER_TEMP/safe-dist" && shasum -a 256 SwissKnifeSafePreview-v3.ipa > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
       - name: Upload verified unsigned test app
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: SwissKnifeSafePreview-v2-unsigned
+          name: SwissKnifeSafePreview-v3-unsigned
           path: |
-            ${{ runner.temp }}/safe-dist/SwissKnifeSafePreview-v2.ipa
+            ${{ runner.temp }}/safe-dist/SwissKnifeSafePreview-v3.ipa
             ${{ runner.temp }}/safe-dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
@@ -86,13 +86,14 @@ jobs:
           ROOT="$DATA/Library/Application Support/SwissKnifeSafePreview"
           PROJECT="$ROOT/SyntheticDraftV2/project.json"
           REPORT="$ROOT/SimulatorSmokeReport.json"
-          for attempt in $(seq 1 30); do
-            if [ -f "$PROJECT" ] && [ -f "$REPORT" ]; then break; fi
+          PRESENTED="$ROOT/SimulatorPreviewPresented.json"
+          for attempt in $(seq 1 40); do
+            if [ -f "$PROJECT" ] && [ -f "$REPORT" ] && [ -f "$PRESENTED" ]; then break; fi
             sleep 1
           done
-          python3 - "$PROJECT" "$REPORT" <<'PY'
+          python3 - "$PROJECT" "$REPORT" "$PRESENTED" <<'PY'
           import hashlib, json, pathlib, sys
-          project, report = map(pathlib.Path, sys.argv[1:])
+          project, report, presented = map(pathlib.Path, sys.argv[1:])
           p = json.loads(project.read_text())
           assert p["formatVersion"] == 1
           assert p["document"]["width"] == 390 and p["document"]["height"] == 844
@@ -102,10 +103,15 @@ jobs:
           assert hashlib.sha256((project.parent / (asset["id"] + ".image")).read_bytes()).hexdigest() == asset["sha256"]
           r = json.loads(report.read_text())
           expected = {"disk-full", "interrupted-save", "damaged-data", "missing-image",
-                      "readback-error", "interrupted-startup", "stale-editor", "same-size-png", "legacy-draft"}
-          assert r["version"] == 2 and r["failEntries"] == 0 and r["passEntries"] == len(expected), r
+                      "readback-error", "interrupted-startup", "stale-editor", "same-size-png", "legacy-draft",
+                      "preview-reference", "preview-clipping", "preview-extremes", "preview-selected"}
+          assert r["version"] == 3 and r["appVersion"] == "3.0" and r["failEntries"] == 0 and r["passEntries"] == len(expected), r
+          assert r["displayPreviewSource"] == "f329714ba9df0eef32faf7e186f24a7927a92c88"
           assert {e["caseID"] for e in r["results"] if e["status"] == "PASS"} == expected, r
-          print("Simulator initialized the checksummed sample and all nine synthetic button methods passed.")
+          marker = json.loads(presented.read_text())
+          assert marker == {"appVersion": "3.0", "width": 585, "height": 1266,
+                            "fullyVisible": 0, "partial": 5, "outside": 8}, marker
+          print("Simulator initialized the checksummed sample, passed all thirteen synthetic methods, and presented the full-screen comparison modal.")
           print(json.dumps(r, ensure_ascii=False))
           PY
           xcrun simctl terminate "$DEVICE" dev.yukinine.swissknife.safepreview

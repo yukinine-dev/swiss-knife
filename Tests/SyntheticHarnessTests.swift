@@ -64,4 +64,15 @@ final class SyntheticHarnessTests: XCTestCase {
         }
     }
 
+
+    func testPreviewButtonsAndSelectedDrawingLeaveSavedSampleUnchanged() throws {
+        let harness = try SyntheticHarness(root: root)
+        let original = try harness.createOrReopen()
+        for result in [try harness.testPreviewReference(), try harness.testPreviewClipping(),
+                       try harness.testPreviewExtremes(), try harness.testSelectedPreview(SyntheticHarness.croppedViewport)] {
+            XCTAssertTrue(result.hasPrefix("PASS:"), result)
+            XCTAssertEqual(try harness.reopen(), original)
+        }
+    }
+
 }
