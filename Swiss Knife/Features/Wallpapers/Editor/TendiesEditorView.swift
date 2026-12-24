@@ -37,13 +37,22 @@ struct TendiesEditorView: View {
 
     var body: some View {
         Form {
-            projectSection
-            previewSection
-            if model.currentSource != nil {
-                cropSection
-                appearanceSection
+            if let error = model.draftLoadError {
+                Section {
+                    Label(RecoveryText.text("draftLoadBlocked"), systemImage: "exclamationmark.shield")
+                    Text(error).textSelection(.enabled)
+                }
+            } else if !model.draftReady {
+                Section { ProgressView() }
+            } else {
+                projectSection
+                previewSection
+                if model.currentSource != nil {
+                    cropSection
+                    appearanceSection
+                }
+                exportSection
             }
-            exportSection
         }
         .navigationTitle(L("Редактор обоев"))
         .navigationBarTitleDisplayMode(.inline)

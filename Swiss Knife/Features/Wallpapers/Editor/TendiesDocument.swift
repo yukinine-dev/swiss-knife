@@ -151,6 +151,9 @@ final class TendiesEditorModel: ObservableObject {
     @Published var generatedURL: URL?
     @Published var errorMessage: String?
     @Published var notice: String?
+    @Published private(set) var draftReady = false
+    @Published private(set) var draftLoadError: String?
+    private var loadingDraft = false
 
     private let historyLimit = 40
     private var gestureSnapshot: TendiesDocument?
@@ -403,6 +406,7 @@ final class TendiesEditorModel: ObservableObject {
     }
 
     private func scheduleDraftSave() {
+        guard draftReady else { return }
         draftSaveTask?.cancel()
         let generation = nextDraftGeneration()
         let snapshot = document
@@ -428,14 +432,27 @@ final class TendiesEditorModel: ObservableObject {
     }
 
     func restoreDraft() async {
-        guard let result = await draftStore.load() else { return }
-        guard document.lock.sourceID == nil, document.home.sourceID == nil,
-              sources.isEmpty, undoStack.isEmpty else { return }
-        sources = result.1
-        document = result.0
+        guard !draftReady, !loadingDraft, draftLoadError == nil else { return }
+        loadingDraft = true
+        defer { loadingDraft = false }
+        do {
+            let result = try await draftStore.load()
+            guard !Task.isCancelled else { return }
+            // Do not turn on autosave if the editor changed during loading.
+            guard document.lock.sourceID == nil, document.home.sourceID == nil,
+                  sources.isEmpty, undoStack.isEmpty else { throw FileSafetyError.conflict }
+            if let result {
+                sources = result.1
+                document = result.0
+            }
+            draftReady = true
+        } catch {
+            draftLoadError = error.localizedDescription
+        }
     }
 
     func saveDraftNow() {
+        guard draftReady else { return }
         draftSaveTask?.cancel()
         draftSaveTask = nil
         let generation = nextDraftGeneration()
@@ -454,7 +471,7 @@ final class TendiesEditorModel: ObservableObject {
         }
     }
 
-    fileprivate nonisolated static func makeImageSource(data: Data) throws -> TendiesImageSource {
+    fileprivate nonisolated static func makeImageSource(data: Data, id: UUID = UUID()) throws -> TendiesImageSource {
         guard !data.isEmpty else { throw TendiesEditorError.emptyImage }
         guard data.count <= 120 * 1024 * 1024 else { throw TendiesEditorError.imageTooLarge }
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
@@ -480,7 +497,7 @@ final class TendiesEditorModel: ObservableObject {
             throw TendiesEditorError.unsupportedImage
         }
         return TendiesImageSource(
-            id: UUID(),
+            id: id,
             originalData: data,
             preview: UIImage(cgImage: previewCG),
             pixelSize: CGSize(width: width.doubleValue, height: height.doubleValue)
@@ -490,6 +507,7 @@ final class TendiesEditorModel: ObservableObject {
 
 private actor TendiesDraftStore {
     private var newestGeneration: UInt64 = 0
+    private var reader = LocalDraftReader()
 
     private var directory: URL {
         URL(fileURLWithPath: NSHomeDirectory())
@@ -498,6 +516,7 @@ private actor TendiesDraftStore {
 
     func save(snapshot: TendiesDocument, lockData: Data?, homeData: Data?, generation: UInt64) -> String? {
         guard generation > newestGeneration else { return nil }
+        guard reader.loadVerified else { return RecoveryText.text("draftLoadBlocked") }
         let fm = FileManager.default
         let directory = self.directory
         do {
@@ -509,7 +528,7 @@ private actor TendiesDraftStore {
             var images: [UUID: Data] = [:]
             for (layer, data) in [(snapshot.lock, lockData), (snapshot.home, homeData)] {
                 guard let id = layer.sourceID else { continue }
-                guard let data, UInt64(data.count) <= 128 * 1024 * 1024 else { throw FileSafetyError.invalidFile }
+                guard let data, data.count <= LocalDraftReader.imageLimit else { throw FileSafetyError.invalidFile }
                 if let existing = images[id], existing != data { throw FileSafetyError.conflict }
                 images[id] = data
             }
@@ -526,14 +545,17 @@ private actor TendiesDraftStore {
             guard retainedImageBytes + newBytes <= 512 * 1024 * 1024 else { throw FileSafetyError.limitExceeded }
             for (id, data) in images {
                 let url = directory.appendingPathComponent("\(id.uuidString).image")
-                if !fm.fileExists(atPath: url.path) {
+                if let existing = try LocalDraftReader.readBounded(url, limit: LocalDraftReader.imageLimit) {
+                    guard existing == data else { throw FileSafetyError.conflict }
+                } else {
                     try data.write(to: url, options: .atomic)
                     let handle = try FileHandle(forWritingTo: url)
                     do { try handle.synchronize(); try handle.close() }
                     catch { try? handle.close(); throw error }
+                    guard try LocalDraftReader.readBounded(url, limit: LocalDraftReader.imageLimit) == data else {
+                        throw FileSafetyError.conflict
+                    }
                 }
-                _ = try FileSafety.regularSize(url, limit: 128 * 1024 * 1024)
-                guard try Data(contentsOf: url, options: .mappedIfSafe) == data else { throw FileSafetyError.conflict }
             }
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.sortedKeys]
@@ -542,7 +564,9 @@ private actor TendiesDraftStore {
             // Retention is separate from the verified save. A failed cleanup keeps old assets.
             do {
                 try transactions.pruneCompleted(keeping: 20)
-                var referenced = Set<UUID>()
+                // The live draft's assets must survive even if clock changes
+                // caused an unusual ordering of the retained journal history.
+                var referenced = Set(images.keys)
                 for data in try transactions.retainedVersions() {
                     let saved = try JSONDecoder().decode(TendiesDocument.self, from: data)
                     if let id = saved.lock.sourceID { referenced.insert(id) }
@@ -567,17 +591,45 @@ private actor TendiesDraftStore {
         return nil
     }
 
-    func load() -> (TendiesDocument, [UUID: TendiesImageSource])? {
+    func load() throws -> (TendiesDocument, [UUID: TendiesImageSource])? {
+        // Every load begins unverified; even a failure before decoding keeps
+        // the actor's independent autosave guard closed.
+        reader = LocalDraftReader()
         let directory = self.directory
-        guard let data = try? Data(contentsOf: directory.appendingPathComponent("project.json")),
-              let document = try? JSONDecoder().decode(TendiesDocument.self, from: data) else { return nil }
-        var sources: [UUID: TendiesImageSource] = [:]
-        for layer in [document.lock, document.home] {
-            guard let id = layer.sourceID, sources[id] == nil,
-                  let imageData = try? Data(contentsOf: directory.appendingPathComponent("\(id.uuidString).image")),
-                  let source = try? TendiesEditorModel.makeImageSource(data: imageData) else { continue }
-            sources[id] = source
+        let records = try LocalFileTransactions(root: directory, allowed: ["project.json"]).records()
+        guard !records.contains(where: { $0.state.unfinished }) else {
+            throw FileSafetyError.unfinishedOperation
         }
-        return (document, sources)
+        let hasActiveRecord = records.contains { $0.state != .reverted }
+        let orphanAssets: Bool
+        if records.isEmpty {
+            orphanAssets = try FileManager.default.contentsOfDirectory(
+                at: directory, includingPropertiesForKeys: nil
+            ).contains { $0.pathExtension == "image" }
+        } else {
+            orphanAssets = false
+        }
+        return try reader.load(
+            root: directory, allowMissingProject: !hasActiveRecord && !orphanAssets,
+            decodeDocument: { data in
+                let document = try JSONDecoder().decode(TendiesDocument.self, from: data)
+                // Never send invalid saved values into the local preview renderer.
+                let channels = [document.background.red, document.background.green, document.background.blue]
+                guard channels.allSatisfy({ $0.isFinite && (0...1).contains($0) }) else {
+                    throw FileSafetyError.invalidFile
+                }
+                for layer in [document.lock, document.home] {
+                    guard (0.25...8).contains(layer.scale),
+                          (-3...3).contains(layer.offsetX), (-3...3).contains(layer.offsetY),
+                          (-180...180).contains(layer.rotation), (-1...1).contains(layer.brightness),
+                          (0...40).contains(layer.blur) else { throw FileSafetyError.invalidFile }
+                }
+                return document
+            },
+            assetIDs: { [$0.lock.sourceID, $0.home.sourceID].compactMap { $0 } },
+            decodeAsset: { id, data in
+                try TendiesEditorModel.makeImageSource(data: data, id: id)
+            }
+        )
     }
 }

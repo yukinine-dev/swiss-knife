@@ -1207,6 +1207,23 @@
           }
         }
       }
+    },
+    "draftLoadBlocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Черновик не удалось безопасно открыть. Редактирование и автосохранение отключены. Перезапустите приложение, чтобы экспортировать или архивировать старый черновик на экране восстановления."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This draft could not be opened safely. Editing and autosave are disabled. Reopen the app to export or archive the previous draft from the recovery screen."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -70,10 +70,11 @@ struct AppRecoveryView: View {
                         }
                         Button(RecoveryText.text("exportDraftBackup")) { confirmation = .exportDraft }
                             .disabled(safety.recoveryBusy)
-                        if safety.draftRecoveryError != nil || safety.draftOperations.contains(where: { $0.state.unfinished }) {
-                            Button(RecoveryText.text("archiveDraftReset")) { confirmation = .archiveDraft }
-                                .disabled(safety.recoveryBusy)
-                        }
+                        // A corrupt project or missing image may be detected by the
+                        // editor even when the journal metadata is valid. Keep the
+                        // verified archive/reset escape available with confirmation.
+                        Button(RecoveryText.text("archiveDraftReset")) { confirmation = .archiveDraft }
+                            .disabled(safety.recoveryBusy)
                         if safety.recoveryBusy { ProgressView() }
                     }
                 }
