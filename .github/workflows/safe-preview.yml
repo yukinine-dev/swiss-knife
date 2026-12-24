@@ -1,0 +1,79 @@
+name: Standalone app-local test IPA
+
+on:
+  push:
+    branches: [safe/standalone-preview]
+
+permissions:
+  contents: read
+
+jobs:
+  safe-preview:
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    steps:
+      - name: Checkout only standalone branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Verify isolation before executing any build
+        run: python3 scripts/verify_isolation.py
+
+      - name: Test synthetic app-local harness
+        run: swift test
+
+      - name: Build unsigned isolated iOS app
+        run: |
+          xcodebuild -version
+          xcodebuild -project SafePreview.xcodeproj -target SwissKnifeSafePreview -configuration Release -sdk iphoneos \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/safe-ios" build
+
+      - name: Verify linked libraries and package exact app
+        run: |
+          APP="$RUNNER_TEMP/safe-ios/SwissKnifeSafePreview.app"
+          test -d "$APP"
+          test "$(xcrun lipo -archs "$APP/SwissKnifeSafePreview")" = arm64
+          otool -L "$APP/SwissKnifeSafePreview" > "$RUNNER_TEMP/libraries.txt"
+          cat "$RUNNER_TEMP/libraries.txt"
+          python3 scripts/verify_isolation.py --libraries "$RUNNER_TEMP/libraries.txt"
+          mkdir -p "$RUNNER_TEMP/safe-package/Payload" "$RUNNER_TEMP/safe-dist"
+          cp -R "$APP" "$RUNNER_TEMP/safe-package/Payload/"
+          (cd "$RUNNER_TEMP/safe-package" && zip -rq -X "$RUNNER_TEMP/safe-dist/SwissKnifeSafePreview.ipa" Payload)
+          python3 scripts/verify_isolation.py --ipa "$RUNNER_TEMP/safe-dist/SwissKnifeSafePreview.ipa"
+          (cd "$RUNNER_TEMP/safe-dist" && shasum -a 256 SwissKnifeSafePreview.ipa > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Upload verified unsigned test app
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SwissKnifeSafePreview-unsigned
+          path: |
+            ${{ runner.temp }}/safe-dist/SwissKnifeSafePreview.ipa
+            ${{ runner.temp }}/safe-dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Launch isolated app in an available iPhone simulator
+        timeout-minutes: 8
+        run: |
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; devices=[d for group in json.load(sys.stdin)["devices"].values() for d in group if d.get("isAvailable") and d.get("name","").startswith("iPhone")]; devices.sort(key=lambda d: d["name"] != "iPhone 16 Pro Max"); print(devices[0]["udid"] if devices else "")')
+          if [ -z "$DEVICE" ]; then
+            echo "::notice::No available iPhone simulator; UI launch not verified."
+            exit 0
+          fi
+          xcodebuild -project SafePreview.xcodeproj -target SwissKnifeSafePreview -configuration Debug -sdk iphonesimulator \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/safe-sim" build
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" "$RUNNER_TEMP/safe-sim/SwissKnifeSafePreview.app"
+          xcrun simctl launch "$DEVICE" dev.yukinine.swissknife.safepreview
+          DATA=$(xcrun simctl get_app_container "$DEVICE" dev.yukinine.swissknife.safepreview data)
+          PROJECT="$DATA/Library/Application Support/SwissKnifeSafePreview/SyntheticDraft/project.json"
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if [ -f "$PROJECT" ]; then break; fi
+            sleep 1
+          done
+          python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); assert p["width"]==390 and p["height"]==844; print("UI launch initialized the synthetic sample successfully.")' "$PROJECT"
+          xcrun simctl terminate "$DEVICE" dev.yukinine.swissknife.safepreview
