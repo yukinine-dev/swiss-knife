@@ -10,9 +10,11 @@ struct ResolutionView: View {
     // Candidate dimensions exist only as ephemeral view state. They are never
     // passed to the display manager, stored as a system setting or applied.
     private enum PreviewField: Hashable { case width, height }
+    @Environment(\.sizeCategory) private var sizeCategory
     @FocusState private var editingField: PreviewField?
     @State private var widthText = ""
     @State private var heightText = ""
+    @State private var fullScreenPreview: DisplayPreviewSelection?
     @State private var backupStatus: ValidatedPlistBackup.Inspection = .missing
     @State private var document = DisplayBackupDocument()
     @State private var exporting = false
@@ -93,6 +95,9 @@ struct ResolutionView: View {
             refresh()
             if widthText.isEmpty && heightText.isEmpty { resetPreview() }
         }
+        .fullScreenCover(item: $fullScreenPreview) { selection in
+            DisplayFullScreenPreview(selection: selection)
+        }
         .fileExporter(isPresented: $exporting, document: document,
                       contentType: .propertyList, defaultFilename: "SwissKnife-display-backup-unverified") { result in
             if case .failure(let error) = result { message = error.localizedDescription }
@@ -137,20 +142,25 @@ struct ResolutionView: View {
             }
 
             if let candidate {
-                if let current = reportedDimensions {
-                    HStack(alignment: .top, spacing: 12) {
-                        DisplayPreviewCard(title: RecoveryText.text("displayPreviewCurrent"),
-                                           dimensions: current, reference: current)
-                        DisplayPreviewCard(title: RecoveryText.text("displayPreviewCandidate"),
-                                           dimensions: candidate, reference: current)
-                    }
+                let selection = previewSelection(candidate)
+                if !selection.referenceIsReported {
+                    Text(RecoveryText.text("displayPreviewDemoWarning"))
+                        .font(.caption)
+                }
+                if sizeCategory.isAccessibilityCategory {
+                    VStack(spacing: 16) { comparisonCards(selection) }
                 } else {
-                    DisplayPreviewCard(title: RecoveryText.text("displayPreviewCandidate"),
-                                       dimensions: candidate, reference: candidate)
+                    HStack(alignment: .top, spacing: 12) { comparisonCards(selection) }
                 }
                 Text(RecoveryText.text("displayPreviewApproximate"))
                     .font(.caption)
                     .foregroundColor(.secondary)
+                Button {
+                    editingField = nil
+                    fullScreenPreview = selection
+                } label: {
+                    Label(RecoveryText.text("displayPreviewFullScreen"), systemImage: "arrow.up.left.and.arrow.down.right")
+                }
             } else {
                 Text(RecoveryText.text("displayPreviewInvalid"))
                     .foregroundColor(.secondary)
@@ -163,6 +173,20 @@ struct ResolutionView: View {
                 .foregroundColor(.secondary)
                 .accessibilityElement(children: .combine)
         }
+    }
+
+    private func previewSelection(_ candidate: DisplayPreviewDimensions) -> DisplayPreviewSelection {
+        let current = reportedDimensions
+        // Explicit demo reference when the reported bounds cannot be read.
+        let reference = current ?? DisplayPreviewDimensions(width: 1170, height: 2532)!
+        return DisplayPreviewSelection(reference: reference, candidate: candidate, referenceIsReported: current != nil)
+    }
+
+    @ViewBuilder private func comparisonCards(_ selection: DisplayPreviewSelection) -> some View {
+        DisplayPreviewCard(title: selection.referenceTitle,
+                           layout: DisplayPreviewLayout(reference: selection.reference, viewport: selection.reference))
+        DisplayPreviewCard(title: RecoveryText.text("displayPreviewCandidate"),
+                           layout: DisplayPreviewLayout(reference: selection.reference, viewport: selection.candidate))
     }
 
     private func boundedInput(_ text: Binding<String>) -> Binding<String> {
@@ -184,12 +208,46 @@ struct ResolutionView: View {
     }
 }
 
-/// A schematic, bounded vector drawing. No bitmap is created at the selected
-/// resolution, and no part of this view can change iOS or its actual layout.
+private struct DisplayPreviewSelection: Identifiable {
+    let id = UUID()
+    let reference: DisplayPreviewDimensions
+    let candidate: DisplayPreviewDimensions
+    let referenceIsReported: Bool
+
+    var referenceTitle: String {
+        RecoveryText.text(referenceIsReported ? "displayPreviewCurrent" : "displayPreviewDemoReference")
+    }
+}
+
+/// The fit report describes only the fixed toy interface. No "safe to apply"
+/// state exists, even when every sample block is visible.
+private struct DisplayPreviewFitSummary: View {
+    let layout: DisplayPreviewLayout
+    var body: some View {
+        let report = layout.report
+        VStack(alignment: .leading, spacing: 4) {
+            Text(layout.viewport.label).font(.caption.monospacedDigit())
+            Text("\(RecoveryText.text("displayPreviewAspect")): \(layout.viewport.aspectLabel)")
+                .font(.caption)
+            Text(RecoveryText.text("displayPreviewRelativeSize") + ": " +
+                 String(format: "%.2f%% × %.2f%%", layout.relativeWidthPercent, layout.relativeHeightPercent))
+                .font(.caption.monospacedDigit())
+            Text("\(RecoveryText.text("displayPreviewFullyVisible")): \(report.fullyVisible)/\(report.total)")
+                .font(.caption)
+            Text("\(RecoveryText.text("displayPreviewPartial")): \(report.partiallyVisible) · \(RecoveryText.text("displayPreviewOutside")): \(report.outside)")
+                .font(.caption)
+            Text(RecoveryText.text(report.hasClipping ? "displayPreviewFitClipping" : "displayPreviewFitAll"))
+                .font(.caption.weight(.medium))
+                .foregroundColor(report.hasClipping ? .orange : .secondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 private struct DisplayPreviewCard: View {
     let title: String
-    let dimensions: DisplayPreviewDimensions
-    let reference: DisplayPreviewDimensions
+    let layout: DisplayPreviewLayout
+    var drawingHeight: CGFloat = 240
 
     var body: some View {
         VStack(spacing: 8) {
@@ -197,78 +255,194 @@ private struct DisplayPreviewCard: View {
                 .font(.caption.weight(.medium))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            GeometryReader { proxy in
-                if let size = dimensions.fit(maxWidth: Double(proxy.size.width),
-                                             maxHeight: Double(proxy.size.height)) {
-                    DisplayPreviewMock(
-                        elementScale: CGFloat(dimensions.schematicElementScale(reference: reference))
-                    )
-                    .frame(width: CGFloat(size.width), height: CGFloat(size.height))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            }
-            .frame(height: 230)
-            Text(dimensions.label)
-                .font(.caption.monospacedDigit())
-                .multilineTextAlignment(.center)
+            DisplaySyntheticCanvas(layout: layout, labels: .init(
+                heading: RecoveryText.text("displaySampleHeading"),
+                search: RecoveryText.text("displaySampleSearch"),
+                feature: RecoveryText.text("displaySampleFeature"),
+                copyPrimary: RecoveryText.text("displaySampleCopyPrimary"),
+                copySecondary: RecoveryText.text("displaySampleCopySecondary"),
+                navigation: RecoveryText.text("displaySampleNavigation")))
+                .frame(height: drawingHeight)
+            DisplayPreviewFitSummary(layout: layout)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
     }
 }
 
-/// A generic sample interface, not a reconstruction of SpringBoard.
-private struct DisplayPreviewMock: View {
-    let elementScale: CGFloat
-    private let symbols = ["message.fill", "camera.fill", "music.note", "calendar",
-                           "photo.fill", "map.fill", "gearshape.fill", "phone.fill"]
+/// A full-screen *app* presentation of the same synthetic layout. The selected
+/// viewport is never passed outside these value types, including on dismissal.
+private struct DisplayFullScreenPreview: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.sizeCategory) private var sizeCategory
+    @State private var showCandidate = true
+    let selection: DisplayPreviewSelection
+
+    private var selectedViewport: DisplayPreviewDimensions {
+        showCandidate ? selection.candidate : selection.reference
+    }
+
+    private var selectionPicker: some View {
+        Picker(RecoveryText.text("displayPreviewCompare"), selection: $showCandidate) {
+            Text(selection.referenceTitle).tag(false)
+            Text(RecoveryText.text("displayPreviewCandidate")).tag(true)
+        }
+    }
 
     var body: some View {
-        GeometryReader { proxy in
-            let w = proxy.size.width
-            let h = proxy.size.height
-            let radius = max(0, min(18, min(w, h) * 0.12))
-            let tile = max(1, min(w / 5.6, min(w / 7.5 * elementScale, h / 9)))
-            let gap = max(0.5, min(7, tile * 0.24))
-            ZStack {
-                RoundedRectangle(cornerRadius: radius)
-                    .fill(LinearGradient(colors: [.indigo, .teal, .blue],
-                                         startPoint: .topLeading, endPoint: .bottomTrailing))
-                // Very narrow or short canvases show only their silhouette.
-                if w >= 48 && h >= 56 {
-                    VStack(spacing: gap) {
-                        Capsule().fill(Color.black.opacity(0.5))
-                            .frame(width: min(w * 0.30, 36), height: min(4, h * 0.03))
-                        Text("9:41")
-                            .font(.system(size: min(23, max(7, tile)), weight: .semibold))
-                            .foregroundColor(.white)
-                        Spacer(minLength: 0)
-                        ForEach(0..<2, id: \.self) { row in
-                            HStack(spacing: gap) {
-                                ForEach(0..<4, id: \.self) { column in
-                                    ZStack {
-                                        RoundedRectangle(cornerRadius: tile * 0.22)
-                                            .fill(Color.white.opacity(0.24))
-                                        Image(systemName: symbols[row * 4 + column])
-                                            .font(.system(size: max(1, tile * 0.38)))
-                                            .foregroundColor(.white)
-                                    }
-                                    .frame(width: tile, height: tile)
-                                }
-                            }
+        NavigationView {
+            GeometryReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Label(RecoveryText.text("displayPreviewSystemApplyBlocked"), systemImage: "lock.fill")
+                            .font(.headline)
+                        Text(RecoveryText.text("displayPreviewDisclaimer"))
+                            .font(.subheadline)
+                        if !selection.referenceIsReported {
+                            Text(RecoveryText.text("displayPreviewDemoWarning")).font(.caption)
                         }
-                        Spacer(minLength: 0)
-                        Capsule().fill(Color.white.opacity(0.8))
-                            .frame(width: w * 0.40, height: min(3, h * 0.025))
+                        if sizeCategory.isAccessibilityCategory {
+                            selectionPicker.pickerStyle(.menu)
+                        } else {
+                            selectionPicker.pickerStyle(.segmented)
+                        }
+                        Text("\(selection.referenceTitle): \(selection.reference.label) (\(selection.reference.aspectLabel))")
+                            .font(.caption)
+                        Text("\(RecoveryText.text("displayPreviewCandidate")): \(selection.candidate.label) (\(selection.candidate.aspectLabel))")
+                            .font(.caption)
+                        DisplayPreviewCard(title: showCandidate ? RecoveryText.text("displayPreviewCandidate") : selection.referenceTitle,
+                                           layout: DisplayPreviewLayout(reference: selection.reference, viewport: selectedViewport),
+                                           drawingHeight: max(220, min(740, proxy.size.height * 0.72)))
+                        Text(RecoveryText.text("displayPreviewApproximate"))
+                            .font(.caption)
+                            .foregroundColor(.secondary)
                     }
-                    .padding(.vertical, min(7, h * 0.04))
-                    .padding(.horizontal, min(4, w * 0.03))
+                    .padding()
+                    .frame(maxWidth: 720)
+                    .frame(maxWidth: .infinity)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: radius))
-            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(Color.primary.opacity(0.15)))
+            .navigationTitle(RecoveryText.text("displayPreviewFullScreen"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(RecoveryText.text("displayPreviewDone")) { dismiss() }
+                }
+            }
+        }
+        .navigationViewStyle(.stack)
+    }
+}
+
+/// Generic noninteractive vector sample. All coordinates come from the clipped,
+/// view-sized drawing result. No system UI snapshot or selected-size bitmap.
+private struct DisplaySyntheticCanvas: View {
+    struct Labels {
+        let heading: String
+        let search: String
+        let feature: String
+        let copyPrimary: String
+        let copySecondary: String
+        let navigation: String
+    }
+
+    let layout: DisplayPreviewLayout
+    let labels: Labels
+
+    var body: some View {
+        Canvas { context, canvasSize in
+            guard let drawing = layout.drawing(maxWidth: Double(canvasSize.width),
+                                               maxHeight: Double(canvasSize.height)) else { return }
+            let width = CGFloat(drawing.viewport.width), height = CGFloat(drawing.viewport.height)
+            let origin = CGPoint(x: (canvasSize.width - width) / 2, y: (canvasSize.height - height) / 2)
+            let bounds = CGRect(x: origin.x, y: origin.y, width: width, height: height)
+            func rect(_ frame: DisplayPreviewLayout.Rect) -> CGRect {
+                CGRect(x: origin.x + CGFloat(frame.x), y: origin.y + CGFloat(frame.y),
+                       width: CGFloat(frame.width), height: CGFloat(frame.height))
+            }
+            var clippedContext = context
+            clippedContext.clip(to: Path(bounds))
+            // The blank area beyond the fixed sample is intentional. It is not
+            // an assertion about how an actual operating system would lay out.
+            clippedContext.fill(Path(bounds), with: .color(Color(red: 0.30, green: 0.36, blue: 0.43)))
+            if let referenceVisible = drawing.referenceVisible {
+                clippedContext.fill(Path(rect(referenceVisible)), with: .color(Color(red: 0.94, green: 0.96, blue: 0.99)))
+            }
+            for item in drawing.elements {
+                render(item, in: rect(item.visibleFrame), context: clippedContext)
+            }
+            clippedContext.stroke(Path(bounds), with: .color(Color.gray), lineWidth: 1)
         }
         .accessibilityHidden(true)
+    }
+
+    private func render(_ item: DisplayPreviewLayout.DrawnElement, in rect: CGRect, context: GraphicsContext) {
+        let radius = min(9, min(rect.width, rect.height) * 0.15)
+        let shape = Path(roundedRect: rect, cornerRadius: radius)
+        if item.clipped {
+            // Show the actual visible fragment instead of shrinking the element
+            // to fit. The accompanying text report also identifies clipping.
+            context.fill(Path(rect), with: .color(Color.orange))
+            context.stroke(Path(rect), with: .color(Color(red: 0.52, green: 0.20, blue: 0.04)),
+                           lineWidth: min(1.5, min(rect.width, rect.height) * 0.15))
+            return
+        }
+
+        let ink = Color(red: 0.11, green: 0.17, blue: 0.26)
+        switch item.element {
+        case .status:
+            drawText("9:41  •••", in: rect, color: ink, weight: .semibold, context: context)
+        case .heading:
+            drawText(labels.heading, in: rect, color: ink, weight: .bold, context: context)
+        case .action:
+            context.fill(shape, with: .color(Color(red: 0.12, green: 0.33, blue: 0.76)))
+            drawSymbol("plus", in: rect, color: .white, context: context)
+        case .search:
+            context.fill(shape, with: .color(Color(red: 0.82, green: 0.87, blue: 0.94)))
+            drawText(labels.search, in: rect, color: ink, context: context)
+        case .feature:
+            context.fill(shape, with: .color(Color(red: 0.10, green: 0.32, blue: 0.55)))
+            drawText(labels.feature, in: rect, color: .white, weight: .semibold, context: context)
+        case .copyPrimary:
+            drawText(labels.copyPrimary, in: rect, color: ink, weight: .medium, context: context)
+        case .copySecondary:
+            drawText(labels.copySecondary, in: rect, color: ink, context: context)
+        case .tileMessage, .tilePhoto, .tileCalendar, .tileSettings:
+            context.fill(shape, with: .color(Color(red: 0.81, green: 0.88, blue: 0.98)))
+            let symbol: String
+            switch item.element {
+            case .tileMessage: symbol = "message.fill"
+            case .tilePhoto: symbol = "photo.fill"
+            case .tileCalendar: symbol = "calendar"
+            default: symbol = "gearshape.fill"
+            }
+            drawSymbol(symbol, in: rect, color: ink, context: context)
+        case .navigation:
+            context.fill(shape, with: .color(Color.white))
+            drawText(labels.navigation, in: rect, color: ink, context: context)
+        case .indicator:
+            context.fill(shape, with: .color(ink))
+        }
+    }
+
+    private func drawText(_ value: String, in rect: CGRect, color: Color,
+                          weight: Font.Weight = .regular, context: GraphicsContext) {
+        let estimate = max(1, CGFloat(value.count) * 0.58)
+        let pointSize = min(30, rect.height * 0.54, rect.width * 0.87 / estimate)
+        guard pointSize >= 2 else { return }
+        var clipped = context
+        clipped.clip(to: Path(rect))
+        clipped.draw(Text(value).font(.system(size: pointSize, weight: weight)).foregroundColor(color),
+                     at: CGPoint(x: rect.midX, y: rect.midY))
+    }
+
+    private func drawSymbol(_ name: String, in rect: CGRect, color: Color, context: GraphicsContext) {
+        let pointSize = min(36, min(rect.width, rect.height) * 0.48)
+        guard pointSize >= 2 else { return }
+        var clipped = context
+        clipped.clip(to: Path(rect))
+        clipped.draw(Text(Image(systemName: name)).font(.system(size: pointSize)).foregroundColor(color),
+                     at: CGPoint(x: rect.midX, y: rect.midY))
     }
 }
 

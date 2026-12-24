@@ -1027,13 +1027,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Это только локальная симуляция. Она не изменяет настройки iPhone и не подтверждает, что выбранное разрешение совместимо с устройством. Системное применение недоступно."
+            "value": "Это локальный рисунок условного интерфейса. Он не меняет настройки iPhone и не может предсказать чёрный экран или подтвердить совместимость выбранного размера. Системное применение недоступно."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This is a local simulation only. It does not change iPhone settings or establish that a selected resolution is compatible. System application is unavailable."
+            "value": "This is a local drawing of a generic interface. It does not change iPhone settings and cannot predict a black screen or establish compatibility of a selected size. System application is unavailable."
           }
         }
       }
@@ -1129,13 +1129,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Схематичное сравнение пропорций и масштаба элементов, не точное изображение интерфейса iOS."
+            "value": "Одинаковые условные блоки закреплены у верхнего левого угла исходной области, без адаптации к выбранным пропорциям. Оранжевый фрагмент означает обрезанный блок, блоки за пределами рисунка не показаны. Это проверка границ блоков примера, не поведение iOS."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Illustrative comparison of proportions and element scale, not an exact rendering of the iOS interface."
+            "value": "The same sample blocks are anchored to the top-left of the reference area, without adapting to the selected proportions. Orange shows a clipped fragment; blocks outside the drawing are not shown. This checks sample block boundaries, not iOS behavior."
           }
         }
       }
@@ -1697,6 +1697,295 @@
           "stringUnit": {
             "state": "translated",
             "value": "A saved image is missing or empty. The draft was not opened."
+          }
+        }
+      }
+    },
+    "displayPreviewDemoReference": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Условный пример"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo reference"
+          }
+        }
+      }
+    },
+    "displayPreviewDemoWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текущие размеры недоступны. Сравнение использует условную область 1170 × 2532, не данные устройства."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reported dimensions are unavailable. Comparison uses a synthetic 1170 × 2532 reference, not device data."
+          }
+        }
+      }
+    },
+    "displayPreviewFullScreen": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Полноэкранный предпросмотр"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full-screen preview"
+          }
+        }
+      }
+    },
+    "displayPreviewCompare": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнить рисунки"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare drawings"
+          }
+        }
+      }
+    },
+    "displayPreviewAspect": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропорции"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aspect ratio"
+          }
+        }
+      }
+    },
+    "displayPreviewRelativeSize": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ш × В от примера"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W × H vs reference"
+          }
+        }
+      }
+    },
+    "displayPreviewFullyVisible": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Целиком"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fully visible"
+          }
+        }
+      }
+    },
+    "displayPreviewPartial": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Частично"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partial"
+          }
+        }
+      }
+    },
+    "displayPreviewOutside": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вне"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outside"
+          }
+        }
+      }
+    },
+    "displayPreviewFitClipping": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Некоторые блоки условного интерфейса обрезаны или скрыты."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some sample interface blocks are clipped or outside the drawing."
+          }
+        }
+      }
+    },
+    "displayPreviewFitAll": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все блоки примера видимы. Это не проверка безопасности iOS."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All sample blocks are visible. This is not an iOS safety check."
+          }
+        }
+      }
+    },
+    "displaySampleHeading": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пример"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sample"
+          }
+        }
+      }
+    },
+    "displaySampleSearch": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поиск"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search"
+          }
+        }
+      }
+    },
+    "displaySampleFeature": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Карточка примера"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sample card"
+          }
+        }
+      }
+    },
+    "displaySampleCopyPrimary": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пример текста"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Example text"
+          }
+        }
+      }
+    },
+    "displaySampleCopySecondary": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вторая строка"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Second line"
+          }
+        }
+      }
+    },
+    "displaySampleNavigation": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Главная · Меню"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home · Menu"
           }
         }
       }

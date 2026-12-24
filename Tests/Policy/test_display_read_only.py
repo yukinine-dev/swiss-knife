@@ -4,6 +4,7 @@ This checks the display feature only; it is not proof about arbitrary file
 manager actions or native code elsewhere in the app.
 """
 from pathlib import Path
+import json
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,6 +50,39 @@ class DisplayReadOnlyPolicyTests(unittest.TestCase):
         for forbidden in ("UIKit", "UIScreen", "FileManager", "UserDefaults", "ResolutionManager"):
             with self.subTest(forbidden=forbidden):
                 self.assertNotIn(forbidden, geometry)
+
+    def test_full_screen_preview_is_only_bounded_synthetic_drawing(self):
+        view = (ROOT / "Swiss Knife/Features/Resolution/ResolutionView.swift").read_text()
+        self.assertIn(".fullScreenCover(item: $fullScreenPreview)", view)
+        self.assertIn("DisplayPreviewLayout(reference:", view)
+        self.assertIn("displayPreviewDemoWarning", view)
+        self.assertIn("displayPreviewFitClipping", view)
+        self.assertIn("displayPreviewFitAll", view)
+        preview = view.split("private struct DisplayPreviewSelection", 1)[1].split(
+            "nonisolated struct DisplayBackupDocument", 1
+        )[0]
+        self.assertIn("Canvas { context, canvasSize in", preview)
+        self.assertIn("layout.drawing(maxWidth:", preview)
+        self.assertIn("displayPreviewSystemApplyBlocked", preview)
+        self.assertIn("displayPreviewDisclaimer", preview)
+        for forbidden in ("ResolutionManager", "SwissKnifeManager", "UIScreen", "FileManager",
+                          "UserDefaults", "UIGraphics", "UIImage", ".write(to:", ".applyChanges("):
+            self.assertNotIn(forbidden, preview)
+
+    def test_full_screen_preview_messages_are_localized_and_do_not_claim_safety(self):
+        strings = json.loads((ROOT / "Swiss Knife/Resources/Recovery.xcstrings").read_text())["strings"]
+        for key in ("displayPreviewFullScreen", "displayPreviewDemoWarning", "displayPreviewCompare",
+                    "displayPreviewAspect", "displayPreviewRelativeSize", "displayPreviewFullyVisible",
+                    "displayPreviewPartial", "displayPreviewOutside", "displayPreviewFitClipping",
+                    "displayPreviewFitAll", "displayPreviewDisclaimer", "displayPreviewApproximate"):
+            for language in ("ru", "en"):
+                self.assertTrue(strings[key]["localizations"][language]["stringUnit"]["value"].strip())
+        self.assertIn("не может предсказать чёрный экран",
+                      strings["displayPreviewDisclaimer"]["localizations"]["ru"]["stringUnit"]["value"])
+        self.assertIn("cannot predict a black screen",
+                      strings["displayPreviewDisclaimer"]["localizations"]["en"]["stringUnit"]["value"])
+        self.assertIn("not an iOS safety check",
+                      strings["displayPreviewFitAll"]["localizations"]["en"]["stringUnit"]["value"])
 
     def test_admission_has_no_configuration_override(self):
         admission = (ROOT / "Swiss Knife/Core/Safety/DisplayChangeAdmission.swift").read_text()
