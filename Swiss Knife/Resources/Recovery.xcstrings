@@ -1224,6 +1224,74 @@
           }
         }
       }
+    },
+    "draftRevisionConflict": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранённый черновик или журнал изменился в другом сеансе. Автосохранение остановлено: существующий проект не перезаписан."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The saved draft or its journal changed in another session. Autosave stopped without overwriting the existing project."
+          }
+        }
+      }
+    },
+    "draftReloadAction": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перечитать сохранённый черновик"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload saved draft"
+          }
+        }
+      }
+    },
+    "draftReloadTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть сохранённую версию?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the saved version?"
+          }
+        }
+      }
+    },
+    "draftReloadWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Несохранённые изменения в текущем редакторе будут заменены сохранённым черновиком. Файлы сохранённой версии не будут изменены."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsaved changes in this editor will be replaced by the saved draft. The saved files will not be modified."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -52,7 +52,8 @@ final class LocalDraftReaderTests: XCTestCase {
     func testValidDraftLoadsEachUniqueAssetOnce() throws {
         let first = UUID(), second = UUID()
         let draft = Draft(images: [first, second, first])
-        try JSONEncoder().encode(draft).write(to: project)
+        let encoded = try JSONEncoder().encode(draft)
+        try encoded.write(to: project)
         try Data([1]).write(to: image(first))
         try Data([2]).write(to: image(second))
         var reader = LocalDraftReader()
@@ -65,6 +66,7 @@ final class LocalDraftReaderTests: XCTestCase {
         XCTAssertEqual(result.0, draft)
         XCTAssertEqual(result.1, [first: Data([1]), second: Data([2])])
         XCTAssertTrue(reader.loadVerified)
+        XCTAssertEqual(reader.verifiedProjectBytes, encoded)
     }
 
     func testCorruptProjectClosesGateAndPreservesOriginal() throws {
@@ -76,6 +78,7 @@ final class LocalDraftReaderTests: XCTestCase {
         try broken.write(to: project)
         XCTAssertThrowsError(try load(&reader))
         XCTAssertFalse(reader.loadVerified)
+        XCTAssertNil(reader.verifiedProjectBytes)
         XCTAssertEqual(try Data(contentsOf: project), broken)
     }
 
@@ -164,6 +167,7 @@ final class LocalDraftReaderTests: XCTestCase {
             return data
         }))
         XCTAssertFalse(reader.loadVerified)
+        XCTAssertNil(reader.verifiedProjectBytes)
         XCTAssertEqual(try Data(contentsOf: project), newer)
     }
 

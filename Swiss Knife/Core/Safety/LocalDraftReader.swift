@@ -21,6 +21,7 @@ nonisolated enum LocalDraftReadError: Error, LocalizedError {
 /// project may enable autosave. The caller supplies its document/image decoders.
 nonisolated struct LocalDraftReader {
     private(set) var loadVerified = false
+    private(set) var verifiedProjectBytes: Data?
     static let projectLimit = 2 * 1024 * 1024
     static let imageLimit = 120 * 1024 * 1024
 
@@ -32,6 +33,7 @@ nonisolated struct LocalDraftReader {
         decodeAsset: (UUID, Data) throws -> Asset
     ) throws -> (Document, [UUID: Asset])? {
         loadVerified = false
+        verifiedProjectBytes = nil
         guard root.isFileURL else { throw FileSafetyError.invalidPath }
         var attributes = stat()
         if lstat(root.path, &attributes) != 0 {
@@ -62,6 +64,7 @@ nonisolated struct LocalDraftReader {
         guard try Self.readBounded(projectURL, limit: Self.projectLimit) == data else {
             throw FileSafetyError.conflict
         }
+        verifiedProjectBytes = data
         loadVerified = true
         return (document, assets)
     }

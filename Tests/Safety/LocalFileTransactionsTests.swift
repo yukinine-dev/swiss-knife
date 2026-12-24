@@ -345,4 +345,90 @@ final class LocalFileTransactionsTests: XCTestCase {
         XCTAssertEqual(try SafeArchive.readFiles(retry, include: { _ in true }), ["project.json": before])
         XCTAssertEqual(try SafeArchive.readFiles(export, include: { _ in true }), ["project.json": before])
     }
+
+    func testTwoEditorsCannotOverwriteNewerSavedDraft() throws {
+        let first = store()
+        let stale = store()
+        let firstOpened = try first.currentRevision("project.json")
+        let staleOpened = try stale.currentRevision("project.json")
+        XCTAssertEqual(firstOpened, staleOpened)
+        let committed = try first.replace("project.json", with: after, matching: firstOpened)
+        XCTAssertEqual(committed, try store().currentRevision("project.json"))
+        XCTAssertThrowsError(try stale.replace("project.json", with: Data([3]), matching: staleOpened)) {
+            XCTAssertTrue($0 is LocalDraftRevisionError)
+        }
+        XCTAssertEqual(try Data(contentsOf: file), after)
+        XCTAssertEqual(try store().records().count, 1)
+        let reloaded = try stale.currentRevision("project.json")
+        let next = try stale.replace("project.json", with: Data([3]), matching: reloaded)
+        XCTAssertEqual(next, try store().currentRevision("project.json"))
+        XCTAssertEqual(try Data(contentsOf: file), Data([3]))
+    }
+
+    func testTwoFreshEditorsCannotReplaceAnotherCreatedDraft() throws {
+        try FileManager.default.removeItem(at: file)
+        let first = store(), stale = store()
+        let firstOpened = try first.currentRevision("project.json")
+        let staleOpened = try stale.currentRevision("project.json")
+        XCTAssertNil(firstOpened.projectBytes)
+        _ = try first.replace("project.json", with: after, matching: firstOpened)
+        XCTAssertThrowsError(try stale.replace("project.json", with: before, matching: staleOpened)) {
+            XCTAssertTrue($0 is LocalDraftRevisionError)
+        }
+        XCTAssertEqual(try Data(contentsOf: file), after)
+        XCTAssertEqual(try store().records().count, 1)
+    }
+
+    func testIdenticalBytesAfterNewerHistoryDoNotMakeStaleEditorCurrent() throws {
+        let staleOpened = try store().currentRevision("project.json")
+        let changed = try store().replace("project.json", with: after, matching: staleOpened)
+        let returned = try store().replace("project.json", with: before, matching: changed)
+        XCTAssertEqual(returned.projectBytes, staleOpened.projectBytes)
+        XCTAssertNotEqual(returned, staleOpened)
+        XCTAssertThrowsError(try store().replace("project.json", with: Data([3]), matching: staleOpened)) {
+            XCTAssertTrue($0 is LocalDraftRevisionError)
+        }
+        XCTAssertEqual(try Data(contentsOf: file), before)
+        XCTAssertEqual(try store().records().count, 2)
+    }
+
+    func testExternalLocalEditWithoutJournalStillInvalidatesOpenedRevision() throws {
+        let opened = try store().currentRevision("project.json")
+        let other = Data("another saved draft".utf8)
+        try other.write(to: file, options: .atomic)
+        XCTAssertThrowsError(try store().replace("project.json", with: after, matching: opened)) {
+            XCTAssertTrue($0 is LocalDraftRevisionError)
+        }
+        XCTAssertEqual(try Data(contentsOf: file), other)
+        XCTAssertTrue(try store().records().isEmpty)
+    }
+
+    func testStalePrunePreservesHistoryAndFreshPrunedVersionCanSaveAfterReopen() throws {
+        let opened = try store().currentRevision("project.json")
+        let first = try store().replace("project.json", with: after, matching: opened)
+        let second = try store().replace("project.json", with: before, matching: first)
+        XCTAssertThrowsError(try store().pruneCompleted(keeping: 1, matching: first)) {
+            XCTAssertTrue($0 is LocalDraftRevisionError)
+        }
+        XCTAssertEqual(try store().records().count, 2)
+        XCTAssertEqual(try Data(contentsOf: file), before)
+        let pruned = try store().pruneCompleted(keeping: 1, matching: second)
+        let reopened = store()
+        XCTAssertEqual(pruned, try reopened.currentRevision("project.json"))
+        XCTAssertEqual(try reopened.records().count, 1)
+        XCTAssertThrowsError(try reopened.replace("project.json", with: Data([9]), matching: second))
+        let newVersion = try reopened.replace("project.json", with: Data([9]), matching: pruned)
+        XCTAssertEqual(newVersion, try store().currentRevision("project.json"))
+        XCTAssertEqual(try Data(contentsOf: file), Data([9]))
+    }
+
+    func testCompositeEditorGateDoesNotBlockInnerLocalTransaction() throws {
+        try OperationGate.draftEditor.run {
+            XCTAssertThrowsError(try OperationGate.draftEditor.run { 0 })
+            let opened = try store().currentRevision("project.json")
+            _ = try store().replace("project.json", with: after, matching: opened)
+        }
+        XCTAssertEqual(try Data(contentsOf: file), after)
+        XCTAssertEqual(try OperationGate.draftEditor.run { 1 }, 1)
+    }
 }

@@ -27,6 +27,7 @@ struct TendiesEditorView: View {
 
     @State private var showPackageImporter = false
     @State private var showNewConfirmation = false
+    @State private var showReloadConfirmation = false
     @State private var activeSheet: TendiesEditorSheet?
     @State private var message: TendiesEditorMessage?
 
@@ -37,7 +38,14 @@ struct TendiesEditorView: View {
 
     var body: some View {
         Form {
-            if let error = model.draftLoadError {
+            if model.draftConflict {
+                Section {
+                    Label(RecoveryText.text("draftRevisionConflict"), systemImage: "exclamationmark.shield")
+                    if let error = model.draftLoadError { Text(error).textSelection(.enabled) }
+                    Button(RecoveryText.text("draftReloadAction")) { showReloadConfirmation = true }
+                        .disabled(model.isImporting || model.isExporting)
+                }
+            } else if let error = model.draftLoadError {
                 Section {
                     Label(RecoveryText.text("draftLoadBlocked"), systemImage: "exclamationmark.shield")
                     Text(error).textSelection(.enabled)
@@ -104,6 +112,14 @@ struct TendiesEditorView: View {
         } message: {
             Text(L("Текущий проект останется доступен через кнопку отмены."))
         }
+        .alert(RecoveryText.text("draftReloadTitle"), isPresented: $showReloadConfirmation) {
+            Button(RecoveryText.text("cancel"), role: .cancel) {}
+            Button(RecoveryText.text("draftReloadAction")) {
+                Task { await model.reloadConflictedDraft() }
+            }
+        } message: {
+            Text(RecoveryText.text("draftReloadWarning"))
+        }
         .alert(item: $message) { item in
             Alert(title: Text(L("Редактор обоев")), message: Text(item.text), dismissButton: .default(Text(L("Понятно"))))
         }
@@ -115,13 +131,13 @@ struct TendiesEditorView: View {
             Button { model.undo() } label: {
                 Image(systemName: "arrow.uturn.backward")
             }
-            .disabled(!model.canUndo || model.isExporting)
+            .disabled(!model.draftReady || !model.canUndo || model.isExporting)
             .accessibilityLabel(L("Отменить"))
 
             Button { model.redo() } label: {
                 Image(systemName: "arrow.uturn.forward")
             }
-            .disabled(!model.canRedo || model.isExporting)
+            .disabled(!model.draftReady || !model.canRedo || model.isExporting)
             .accessibilityLabel(L("Повторить"))
         }
     }

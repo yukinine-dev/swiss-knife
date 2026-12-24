@@ -20,6 +20,9 @@ nonisolated enum FileSafetyError: Error, LocalizedError {
 /// Shared by the protected app-local paths only, not a lock for every legacy system operation.
 nonisolated final class OperationGate: @unchecked Sendable {
     static let shared = OperationGate()
+    // Serializes composite app-local editor saves (images, project, retention)
+    // across editor instances; inner file transactions use `shared` separately.
+    static let draftEditor = OperationGate()
     private let lock = NSLock()
 
     func run<T>(_ body: () throws -> T) throws -> T {
