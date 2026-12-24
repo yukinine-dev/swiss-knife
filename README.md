@@ -47,6 +47,10 @@ require explicit selection and approval of the current commit; forks are not com
 automatically. This is not system-wide safe mode, automatic system tweak rollback, or
 boot-loop protection.
 
+**Keep this outside the app:** [iPhone recovery guide / Памятка по восстановлению iPhone (EN/RU)](docs/IPHONE_RECOVERY.md).
+Save a copy on a separate device before you need it. It links to Apple's official
+recovery instructions and does not automate system recovery.
+
 ## Supported Engines & iOS Versions
 All exploit engines and features in Swiss Knife are unified under a dynamic capability resolver supporting **iOS 15.0 – 27.3**:
 

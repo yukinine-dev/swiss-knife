@@ -1292,6 +1292,329 @@
           }
         }
       }
+    },
+    "deviceGuideOpen": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Памятка по восстановлению iPhone"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone recovery guide"
+          }
+        }
+      }
+    },
+    "deviceGuideLimitTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Важно: границы защиты"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Important: limits of protection"
+          }
+        }
+      }
+    },
+    "deviceGuideLimit": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если iOS не загружается, Swiss Knife не сможет восстановить iPhone. Не рассчитывайте на приложение как на средство отката системных изменений. Восстановление не гарантировано."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If iOS cannot start, Swiss Knife cannot recover the iPhone. Do not rely on the app to undo system changes. Recovery is not guaranteed."
+          }
+        }
+      }
+    },
+    "deviceGuideExternal": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заранее сохраните отдельную копию этой памятки на другом устройстве или компьютере. Внешняя версия доступна в README проекта, раздел App recovery."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep a copy of this guide on another device or computer in advance. The external version is linked in the project's README, under App recovery."
+          }
+        }
+      }
+    },
+    "deviceGuideBackupTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "До возникновения проблемы"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before anything goes wrong"
+          }
+        }
+      }
+    },
+    "deviceGuideBackup": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Регулярно создавайте резервную копию iPhone в iCloud или на компьютере и проверяйте дату последней успешной копии. Копии внутри Swiss Knife не заменяют резервную копию устройства."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back up your iPhone regularly to iCloud or a computer and check when the last successful backup was made. Swiss Knife’s local copies are not a device backup."
+          }
+        }
+      }
+    },
+    "deviceGuideBackupLink": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple: резервное копирование"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple: back up your iPhone"
+          }
+        }
+      }
+    },
+    "deviceGuideRestartTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Если iPhone не отвечает"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. If your iPhone is unresponsive"
+          }
+        }
+      }
+    },
+    "deviceGuideRestart": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попробуйте принудительный перезапуск по инструкции Apple для вашей модели. Это не откатывает системные изменения."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try a force restart using Apple’s instructions for your model. Restarting does not undo system changes."
+          }
+        }
+      }
+    },
+    "deviceGuideRestartLink": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple: принудительный перезапуск"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple: force restart"
+          }
+        }
+      }
+    },
+    "deviceGuideUpdateTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Если перезапуск не помог"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. If restarting did not help"
+          }
+        }
+      }
+    },
+    "deviceGuideUpdate": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Используйте официальный режим восстановления с компьютером: Finder на Mac или «Устройства Apple» (Apple Devices) на Windows. Если предложен выбор, сначала выберите «Обновить» (Update), а не «Восстановить» (Restore). Это попытка переустановить iOS без стирания данных, не гарантия их сохранения. Текущая версия iOS может измениться."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Apple's recovery mode with a computer: Finder on a Mac or Apple Devices on Windows. If offered a choice, try Update before Restore. Update attempts to reinstall iOS without erasing data; it cannot guarantee data preservation. Your current iOS version may change."
+          }
+        }
+      }
+    },
+    "deviceGuideModeLink": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple: вход в режим восстановления"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple: entering recovery mode"
+          }
+        }
+      }
+    },
+    "deviceGuideUpdateLink": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple: обновление через экран восстановления"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple: update from the recovery screen"
+          }
+        }
+      }
+    },
+    "deviceGuideRestoreTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. Если обновление не помогло"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. If updating did not help"
+          }
+        }
+      }
+    },
+    "deviceGuideRestore": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановление (Restore) может стереть все данные с iPhone. Не выбирайте его, пока не осознали последствия и не проверили, доступна ли резервная копия."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore can erase all data on the iPhone. Do not choose it until you understand the consequences and have checked whether a backup is available."
+          }
+        }
+      }
+    },
+    "deviceGuideSupport": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если обновление или восстановление не удаётся, обратитесь в службу поддержки Apple. Эта памятка не запускает никаких действий на устройстве."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If updating or restoring fails, contact Apple Support. This guide does not initiate any device actions."
+          }
+        }
+      }
+    },
+    "deviceGuideSupportLink": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Связаться со службой поддержки Apple"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contact Apple Support"
+          }
+        }
+      }
+    },
+    "deviceGuideBlackScreenLink": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple: чёрный экран или iPhone не отвечает"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple: black screen or unresponsive iPhone"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

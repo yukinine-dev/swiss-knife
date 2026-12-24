@@ -22,6 +22,10 @@ struct AppRecoveryView: View {
                     Text(RecoveryText.text("limits"))
                         .foregroundColor(.secondary)
                 }
+                Section(header: Text(RecoveryText.text("deviceRecovery"))) {
+                    Text(RecoveryText.text("deviceGuideLimit"))
+                    NavigationLink(RecoveryText.text("deviceGuideOpen"), destination: DeviceRecoveryGuideView())
+                }
                 if let error = safety.storageError {
                     Section(header: Text(RecoveryText.text("storageError"))) {
                         Text(error).textSelection(.enabled)
@@ -78,11 +82,6 @@ struct AppRecoveryView: View {
                         if safety.recoveryBusy { ProgressView() }
                     }
                 }
-                Section(header: Text(RecoveryText.text("deviceRecovery"))) {
-                    Text(RecoveryText.text("deviceInstructions"))
-                    Link(RecoveryText.text("appleHelp"),
-                         destination: URL(string: "https://support.apple.com/116940")!)
-                }
             }
             .navigationTitle("Swiss Knife")
             .alert(RecoveryText.text("retryTitle"), isPresented: $confirmStart) {
@@ -109,6 +108,50 @@ struct AppRecoveryView: View {
             }
         }
         .navigationViewStyle(.stack)
+    }
+}
+
+/// Information only. Available before normal startup, even when the local
+/// journal is blocked; this view does not perform device recovery.
+private struct DeviceRecoveryGuideView: View {
+    private var appleLocale: String {
+        let selected = UserDefaults.standard.string(forKey: "selectedAppLanguage") ?? ""
+        let language = selected.isEmpty ? (Locale.preferredLanguages.first ?? "en") : selected
+        return language.lowercased().hasPrefix("ru") ? "ru-ru" : "en-us"
+    }
+
+    private func appleURL(_ path: String) -> URL {
+        URL(string: "https://support.apple.com/\(appleLocale)/\(path)")!
+    }
+
+    var body: some View {
+        List {
+            Section(header: Text(RecoveryText.text("deviceGuideLimitTitle"))) {
+                Text(RecoveryText.text("deviceGuideLimit"))
+                Text(RecoveryText.text("deviceGuideExternal"))
+            }
+            Section(header: Text(RecoveryText.text("deviceGuideBackupTitle"))) {
+                Text(RecoveryText.text("deviceGuideBackup"))
+                Link(RecoveryText.text("deviceGuideBackupLink"), destination: appleURL("118426"))
+            }
+            Section(header: Text(RecoveryText.text("deviceGuideRestartTitle"))) {
+                Text(RecoveryText.text("deviceGuideRestart"))
+                Link(RecoveryText.text("deviceGuideRestartLink"), destination: appleURL("guide/iphone/iph8903c3ee6/ios"))
+                Link(RecoveryText.text("deviceGuideBlackScreenLink"), destination: appleURL("116940"))
+            }
+            Section(header: Text(RecoveryText.text("deviceGuideUpdateTitle"))) {
+                Text(RecoveryText.text("deviceGuideUpdate"))
+                Link(RecoveryText.text("deviceGuideModeLink"), destination: appleURL("118106"))
+                Link(RecoveryText.text("deviceGuideUpdateLink"), destination: appleURL("108969"))
+            }
+            Section(header: Text(RecoveryText.text("deviceGuideRestoreTitle"))) {
+                Text(RecoveryText.text("deviceGuideRestore"))
+                Text(RecoveryText.text("deviceGuideSupport"))
+                Link(RecoveryText.text("deviceGuideSupportLink"), destination: URL(string: "https://support.apple.com/contact")!)
+            }
+        }
+        .navigationTitle(RecoveryText.text("deviceGuideOpen"))
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
