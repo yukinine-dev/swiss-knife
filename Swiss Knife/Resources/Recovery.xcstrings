@@ -1214,13 +1214,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Черновик не удалось безопасно открыть. Редактирование и автосохранение отключены. Перезапустите приложение, чтобы экспортировать или архивировать старый черновик на экране восстановления."
+            "value": "Не удалось безопасно проверить черновик. Редактирование и автосохранение отключены."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This draft could not be opened safely. Editing and autosave are disabled. Reopen the app to export or archive the previous draft from the recovery screen."
+            "value": "This draft could not be verified safely. Editing and autosave are disabled."
           }
         }
       }
@@ -1612,6 +1612,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple: black screen or unresponsive iPhone"
+          }
+        }
+      }
+    },
+    "draftIntegrityRecoveryHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Черновик без проверяемых SHA-256 не обновляется автоматически. Закройте и снова откройте Swiss Knife. На экране восстановления, до обычного запуска, выберите «Экспортировать резервные копии черновика» и скопируйте ZIP из Documents/RecoveryExports через «Файлы». Если нужен новый проект, используйте «Сохранить архив и начать новый черновик»; архив сохраняет имеющиеся байты, но не подтверждает, что повреждённое изображение было исходным. Экспорт включает сохранённые файлы, а не правки, оставшиеся только в памяти."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A draft without verifiable SHA-256 checksums is not migrated automatically. Close and reopen Swiss Knife. Before normal startup, choose Export draft recovery backups and copy the ZIP from Documents/RecoveryExports using Files. To start over, choose Archive and start a fresh draft; the archive preserves available bytes but does not prove a damaged image is the original. Only saved files, not edits held solely in memory, are included in the export."
+          }
+        }
+      }
+    },
+    "draftIntegrityLegacy": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Старый формат черновика не содержит проверяемых контрольных сумм. Автоматическое обновление не выполнено."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The previous draft format has no verifiable checksums. No automatic migration was performed."
+          }
+        }
+      }
+    },
+    "draftIntegrityFormat": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Версия формата черновика или перечень контрольных сумм недействительны."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The draft format version or checksum manifest is invalid."
+          }
+        }
+      }
+    },
+    "draftIntegrityMismatch": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SHA-256 сохранённого изображения не совпадает с контрольной суммой в черновике. Исходная версия могла быть повреждена или подменена."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The saved image does not match the SHA-256 checksum in the draft. The original image may have been damaged or replaced."
+          }
+        }
+      }
+    },
+    "draftIntegrityMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранённое изображение отсутствует или пустое. Черновик не открыт."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A saved image is missing or empty. The draft was not opened."
           }
         }
       }

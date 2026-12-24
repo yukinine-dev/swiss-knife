@@ -40,6 +40,7 @@ jobs:
           swiftc -frontend -parse 'Swiss Knife/Features/Wallpapers/Editor/TendiesDocument.swift'
           swiftc -frontend -parse 'Swiss Knife/Features/Wallpapers/Editor/TendiesEditorView.swift'
           swiftc -frontend -parse 'Swiss Knife/App/Recovery/AppRecoveryView.swift'
+          swiftc -frontend -parse 'Swiss Knife/App/Recovery/AppSafetyCoordinator.swift'
 
       - name: Test review policy
         run: python3 -m unittest discover -s Tests/Policy -v

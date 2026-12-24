@@ -184,7 +184,7 @@ nonisolated final class LocalFileTransactions {
         }
     }
 
-    func restore(_ id: UUID) throws {
+    func restore(_ id: UUID, validateSnapshots: (Data?, Data) throws -> Void = { _, _ in }) throws {
         try OperationGate.shared.run {
             let records = try readRecords()
             guard var record = records.first(where: { $0.id == id }) else { throw FileSafetyError.damagedBackup }
@@ -206,6 +206,9 @@ nonisolated final class LocalFileTransactions {
                     $0.id != id && $0.target == record.target && $0.state != .reverted
                 }) else { throw FileSafetyError.conflict }
             }
+            // A caller may require format/asset integrity in addition to the
+            // journal's verified snapshot bytes. Validate before any mutation.
+            try validateSnapshots(original, replacement)
             try capacity(root, UInt64(original?.count ?? 0) * 2 + 64 * 1024)
             record.state = .reverting
             try saveRecord(record)

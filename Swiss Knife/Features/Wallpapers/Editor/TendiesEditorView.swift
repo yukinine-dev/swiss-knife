@@ -41,7 +41,10 @@ struct TendiesEditorView: View {
             if model.draftConflict {
                 Section {
                     Label(RecoveryText.text("draftRevisionConflict"), systemImage: "exclamationmark.shield")
-                    if let error = model.draftLoadError { Text(error).textSelection(.enabled) }
+                    if let error = model.draftLoadError {
+                        Text(error).textSelection(.enabled)
+                        Text(RecoveryText.text("draftIntegrityRecoveryHelp"))
+                    }
                     Button(RecoveryText.text("draftReloadAction")) { showReloadConfirmation = true }
                         .disabled(model.isImporting || model.isExporting)
                 }
@@ -49,6 +52,7 @@ struct TendiesEditorView: View {
                 Section {
                     Label(RecoveryText.text("draftLoadBlocked"), systemImage: "exclamationmark.shield")
                     Text(error).textSelection(.enabled)
+                    Text(RecoveryText.text("draftIntegrityRecoveryHelp"))
                 }
             } else if !model.draftReady {
                 Section { ProgressView() }

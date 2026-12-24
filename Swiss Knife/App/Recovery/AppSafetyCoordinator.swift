@@ -71,10 +71,18 @@ final class AppSafetyCoordinator: ObservableObject {
             defer { recoveryBusy = false; reloadDraftOperations() }
             do {
                 try await Task.detached {
-                    try LocalFileTransactions(root: root, allowed: ["project.json"]).restore(id)
+                    try OperationGate.draftEditor.run {
+                        try LocalFileTransactions(root: root, allowed: ["project.json"]).restore(id,
+                            validateSnapshots: { original, replacement in
+                                let versions = [original, replacement].compactMap { $0 }
+                                let digests = try LocalDraftReader.combinedDigests(versions, as: TendiesDocument.self,
+                                    assetIDs: { $0.draftAssetIDs }, validateDocument: { try $0.validateLocalDraft() })
+                                try LocalDraftReader.verifyAssets(digests, root: root)
+                            })
+                    }
                 }.value
                 message = RecoveryText.text("draftRestored")
-            } catch { message = error.localizedDescription }
+            } catch { message = RecoveryText.draftError(error) }
         }
     }
 
@@ -268,6 +276,17 @@ private nonisolated struct StartupDiagnosticReport: Encodable {
 /// Avoids the normal app's localization swizzling and manager initialization.
 /// Recovery resources currently have Russian and English translations.
 nonisolated enum RecoveryText {
+    static func draftError(_ error: Error) -> String {
+        guard let error = error as? LocalDraftReadError else { return error.localizedDescription }
+        switch error {
+        case .legacyProject: return text("draftIntegrityLegacy")
+        case .unsupportedVersion, .invalidManifest: return text("draftIntegrityFormat")
+        case .checksumMismatch: return text("draftIntegrityMismatch")
+        case .missingAsset: return text("draftIntegrityMissing")
+        default: return error.localizedDescription
+        }
+    }
+
     static func text(_ key: String) -> String {
         let selected = UserDefaults.standard.string(forKey: "selectedAppLanguage") ?? ""
         let language = selected.isEmpty ? (Locale.preferredLanguages.first ?? "en") : selected
